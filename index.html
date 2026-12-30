@@ -187,8 +187,9 @@
 
                 const rollRedBtn = document.getElementById('btn-roll-red');
                 const rollBlueBtn = document.getElementById('btn-roll-blue');
-                const canRollRed = state.phase === 'roll' && !state.winner && state.turn === 'red' && !(state.mode === 'online' && myRole !== 'red');
-                const canRollBlue = state.phase === 'roll' && !state.winner && state.turn === 'blue' && !(state.mode === 'online' && myRole !== 'blue') && !(state.mode === 'ai2');
+                const isRolling = rollRedBtn.classList.contains('dice-rolling') || rollBlueBtn.classList.contains('dice-rolling');
+                const canRollRed = !isRolling && state.phase === 'roll' && !state.winner && state.turn === 'red' && !(state.mode === 'online' && myRole !== 'red');
+                const canRollBlue = !isRolling && state.phase === 'roll' && !state.winner && state.turn === 'blue' && !(state.mode === 'online' && myRole !== 'blue') && !(state.mode === 'ai2');
                 rollRedBtn.disabled = !canRollRed;
                 rollBlueBtn.disabled = !canRollBlue;
 
@@ -217,6 +218,7 @@
                 if (state.phase !== 'roll' || state.winner || actingPlayer !== state.turn || isOnlineLocked()) return;
                 const rollBtn = document.getElementById(`btn-roll-${actingPlayer}`);
                 const diceSvg = document.getElementById(`dice-svg-${actingPlayer}`);
+                if (!rollBtn || !diceSvg) return;
                 document.getElementById('btn-roll-red').disabled = true;
                 document.getElementById('btn-roll-blue').disabled = true;
                 rollBtn.classList.remove('dice-settle');
@@ -299,30 +301,66 @@
                 state.consecutiveSixes = 0;
                 state.bonusSteps = 0;
                 const nextName = getPlayerDisplayName(state.turn);
-                if (!state.statusMsg.includes('دور')) {
-                    state.statusMsg = `دور ${nextName} — ارمِ النرد!`;
-                }
+                state.statusMsg = `دور ${nextName} — ارمِ النرد!`;
                 if (state.mode === 'ai2' && state.turn === 'blue') {
                     setTimeout(() => rollDice('blue'), 700);
                 }
             }
 
-            // ==========================================
-            // 8. ONLINE ROOM SYNC (Safe against Sandbox replaceState errors)
-            // ==========================================
-            async function syncRoomState() {
-                if (state.mode !== 'online' || !activeRoomId || !db || isApplyingRemote) return;
-                state.playerNames = {
-                    red: getPlayerDisplayName('red'),
-                    blue: getPlayerDisplayName('blue')
-                };
+            window.__parcheesiGame = {
+                getState: () => state,
+                setState: (next) => {
+                    state = {
+                        ...state,
+                        ...next,
+                        diceByPlayer: {
+                            red: null,
+                            blue: null,
+                            ...(next?.diceByPlayer || {})
+                        },
+                        playerNames: {
+                            red: getPlayerDisplayName('red'),
+                            blue: getPlayerDisplayName('blue'),
+                            ...(next?.playerNames || {})
+                        }
+                    };
+                },
+                getPlayerDisplayName,
+                updateUI,
+                renderDice
+            };
+                state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
+                state.turn = 'red';
+                state.dice = null;
+                state.diceByPlayer = { red: null, blue: null };
+                state.phase = 'roll';
+                state.winner = null;
+                state.bonusSteps = 0;
+                state.consecutiveSixes = 0;
+                state.statusMsg = `تم إنشاء الغرفة ${code}. بانتظار انضمام اللاعب الثاني...`;
+
                 try {
-                    await setDoc(getRoomDocRef(activeRoomId), {
-                        state: JSON.stringify(state),
-                        updatedAt: Date.now()
-                    }, { merge: true });
+                    await setDoc(getRoomDocRef(code), {
+                        hostUid: currentUser?.uid || 'anon',
+                        createdAt: Date.now(),
+                        updatedAt: Date.now(),
+                        state: JSON.stringify(state)
+                    });
+                    activeRoomId = code;
+                    safeReplaceRoomQuery(code);
+                    document.getElementById('modal-online').classList.add('hidden');
+                    showRoomBanner(code);
+                    listenToRoom(code);
+                    updateUI();
                 } catch (e) {
-                    console.error("Sync error:", e);
+                    console.error("Create room error:", e);
+                    errEl.textContent = e?.code === 'permission-denied'
+                        ? 'تعذر إنشاء الغرفة بسبب صلاحيات قاعدة البيانات.'
+                        : 'فشل إنشاء الغرفة بسبب مشكلة في الاتصال أو الصلاحيات.';
+                    errEl.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'إنشاء غرفة أونلاين جديدة';
                 }
             }
 <!-- ... existing code ... -->
@@ -360,10 +398,18 @@
             function showRoomBanner(code) {
                 document.getElementById('room-banner').classList.remove('hidden');
                 document.getElementById('room-code-display').textContent = code;
-                const myName = getPlayerDisplayName(myRole);
+                const role = myRole || 'red';
+                const myName = getPlayerDisplayName(role);
                 document.getElementById('room-role-badge').textContent = `أنت: ${myName}`;
                 document.getElementById('mode-subtitle').textContent = 'لعب أونلاين مباشر';
             }
+
+            window.__parcheesiOnline = {
+                getRoomId: () => activeRoomId,
+                getRole: () => myRole,
+                sync: () => syncRoomState(),
+                showBanner: (code) => showRoomBanner(code)
+            };
 
             // ==========================================
             // 9. EVENT LISTENERS & INIT
@@ -373,14 +419,32 @@
             ['red', 'blue'].forEach(pid => {
                 const input = document.getElementById(`name-${pid}`);
                 input.addEventListener('change', () => {
-                    state.playerNames = {
+                    const currentState = window.__parcheesiGame?.getState?.() || state;
+                    currentState.playerNames = {
                         red: getPlayerDisplayName('red'),
                         blue: getPlayerDisplayName('blue')
                     };
-                    if (activeRoomId && myRole) showRoomBanner(activeRoomId);
+                    if (window.__parcheesiOnline?.getRoomId?.() && window.__parcheesiOnline?.getRole?.()) {
+                        window.__parcheesiOnline.showBanner(window.__parcheesiOnline.getRoomId());
+                    }
                     updateUI();
-                    syncRoomState();
+                    window.__parcheesiOnline?.sync?.();
                 });
+            });
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                const currentState = window.__parcheesiGame?.getState?.() || state;
+                currentState.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
+                currentState.turn = 'red';
+                currentState.dice = null;
+                currentState.diceByPlayer = { red: null, blue: null };
+                currentState.phase = 'roll';
+                currentState.winner = null;
+                currentState.bonusSteps = 0;
+                currentState.consecutiveSixes = 0;
+                currentState.statusMsg = 'جولة جديدة! ارمِ النرد.';
+                updateUI();
+                window.__parcheesiOnline?.sync?.();
+            });
             });
             document.getElementById('btn-reset').addEventListener('click', () => {
                 state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
