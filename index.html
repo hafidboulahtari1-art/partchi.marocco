@@ -144,16 +144,8 @@
         </div>
     </div>
 
-    <!-- Top Docks Row (Green & Red in RTL: right-to-left) -->
+    <!-- Top Docks Row (Green & Blue in RTL: right-to-left) -->
     <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-        <div id="dock-red" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-[#c1272d] border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0">★</div>
-                <input id="name-red" type="text" maxlength="18" placeholder="اسم اللاعب..." value="لاعب 1"
-                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs font-bold text-white" aria-label="اسم اللاعب الأحمر">
-            </div>
-            <span class="px-2 py-1 rounded-lg bg-red-950/90 border border-red-500/40 text-red-200 text-xs font-bold shrink-0" id="score-red">0/4</span>
-        </div>
         <div id="dock-green" class="player-dock hidden rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
                 <div class="w-8 h-8 rounded-full bg-[#16a34a] border-2 border-amber-200 flex items-center justify-center text-xs font-black shrink-0">❖</div>
@@ -161,6 +153,14 @@
                        class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs font-bold text-white" aria-label="اسم اللاعب الأخضر">
             </div>
             <span class="px-2 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-emerald-200 text-xs font-bold shrink-0" id="score-green">0/4</span>
+        </div>
+        <div id="dock-blue" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-[#0072c6] border-2 border-amber-300 flex items-center justify-center text-xs font-black shrink-0">ⵣ</div>
+                <input id="name-blue" type="text" maxlength="18" placeholder="اسم اللاعب..." value="لاعب 3"
+                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs font-bold text-white" aria-label="اسم اللاعب الأزرق">
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-sky-950/90 border border-sky-500/40 text-sky-200 text-xs font-bold shrink-0" id="score-blue">0/4</span>
         </div>
     </div>
 
@@ -183,15 +183,15 @@
         </button>
     </div>
 
-    <!-- Bottom Docks Row (Blue & Yellow in RTL: right-to-left) -->
+    <!-- Bottom Docks Row (Red & Yellow in RTL: right-to-left) -->
     <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-        <div id="dock-blue" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
+        <div id="dock-red" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-[#0072c6] border-2 border-amber-300 flex items-center justify-center text-xs font-black shrink-0">ⵣ</div>
-                <input id="name-blue" type="text" maxlength="18" placeholder="اسم اللاعب..." value="لاعب 3"
-                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs font-bold text-white" aria-label="اسم اللاعب الأزرق">
+                <div class="w-8 h-8 rounded-full bg-[#c1272d] border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0">★</div>
+                <input id="name-red" type="text" maxlength="18" placeholder="اسم اللاعب..." value="لاعب 1"
+                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs font-bold text-white" aria-label="اسم اللاعب الأحمر">
             </div>
-            <span class="px-2 py-1 rounded-lg bg-sky-950/90 border border-sky-500/40 text-sky-200 text-xs font-bold shrink-0" id="score-blue">0/4</span>
+            <span class="px-2 py-1 rounded-lg bg-red-950/90 border border-red-500/40 text-red-200 text-xs font-bold shrink-0" id="score-red">0/4</span>
         </div>
         <div id="dock-yellow" class="player-dock hidden rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -279,10 +279,15 @@
                 38: { fill: '#0284c7', ring: '#0c4a6e' },
                 55: { fill: '#eab308', ring: '#713f12' }
             };
-            const BLACK_SQUARES = new Set([11, 16, 28, 33, 45, 50, 62]);
-            const SAFE_INDICES = new Set([4, 11, 16, 21, 28, 33, 38, 45, 50, 55, 62]);
+            const DUAL_COLOR_SQUARES = {
+                67: { primary: '#dc2626', secondary: '#0f172a' },
+                16: { primary: '#16a34a', secondary: '#0f172a' },
+                33: { primary: '#0284c7', secondary: '#0f172a' },
+                50: { primary: '#eab308', secondary: '#0f172a' }
+            };
+            const BLACK_SQUARES = new Set([11, 16, 28, 33, 45, 50, 62, 67]);
+            const SAFE_INDICES = new Set([4, 11, 16, 21, 28, 33, 38, 45, 50, 55, 62, 67]);
 
-            // Turn order: Red -> Green -> Blue -> Yellow
             const ALL_PLAYER_IDS = ['red', 'green', 'blue', 'yellow'];
             const PLAYER_SETS = {
                 2: ['red', 'blue'],
@@ -384,41 +389,35 @@
                 window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
             }
 
-            function drawWingedHome(x, y, wingColor, badgeBg, centerSvg, labelText = '') {
-                const cx = x + H / 2;
-                const cy = y + H / 2;
-                const oInset = 34;
-                const iInset = 18;
-                const wings = `
-                    <polygon points="${x},${y} ${cx - iInset},${cy - oInset} ${cx},${cy - oInset} ${cx + iInset},${cy - oInset} ${x + H},${y} ${cx + oInset},${cy - iInset} ${cx + oInset},${cy} ${cx + oInset},${cy + iInset} ${x + H},${y + H} ${cx + iInset},${cy + oInset} ${cx},${cy + oInset} ${cx - iInset},${cy + oInset} ${x},${y + H} ${cx - oInset},${cy + iInset} ${cx - oInset},${cy} ${cx - oInset},${cy - iInset}"
-                             fill="${wingColor}" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
-                `;
-                const octagon = `
-                    <polygon points="${cx - iInset},${cy - oInset} ${cx + iInset},${cy - oInset} ${cx + oInset},${cy - iInset} ${cx + oInset},${cy + iInset} ${cx + iInset},${cy + oInset} ${cx - iInset},${cy + oInset} ${cx - oInset},${cy + iInset} ${cx - oInset},${cy - iInset}"
-                             fill="${badgeBg}" stroke="#1e293b" stroke-width="2.6"/>
-                `;
-                const label = labelText
-                    ? `<text x="${cx}" y="${y + H - 7}" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fef3c7" stroke="#0f172a" stroke-width="0.6" paint-order="stroke">${labelText}</text>`
-                    : '';
-                return `<g><rect x="${x}" y="${y}" width="${H}" height="${H}" fill="#fffbeb" stroke="#78350f" stroke-width="2"/>${wings}${octagon}${centerSvg}${label}</g>`;
-            }
-
             function renderStaticBoard() {
                 const g = document.getElementById('board-static-layer');
                 let html = '';
 
                 TRACK.forEach((cell, idx) => {
-                    let fill = '#fffbeb';
                     let textColor = '#475569';
-                    if (BLACK_SQUARES.has(idx)) {
-                        fill = '#0f172a';
-                        textColor = '#f8fafc';
-                    } else if (COLORED_SQUARES[idx]) {
-                        fill = COLORED_SQUARES[idx].fill;
+                    if (DUAL_COLOR_SQUARES[idx]) {
+                        const dc = DUAL_COLOR_SQUARES[idx];
+                        if (cell.orient === 'h') {
+                            html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w / 2}" height="${cell.h}" fill="${dc.primary}" stroke="#78350f" stroke-width="0.6"/>`;
+                            html += `<rect x="${cell.x + cell.w / 2}" y="${cell.y}" width="${cell.w / 2}" height="${cell.h}" fill="${dc.secondary}" stroke="#78350f" stroke-width="0.6"/>`;
+                        } else {
+                            html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h / 2}" fill="${dc.primary}" stroke="#78350f" stroke-width="0.6"/>`;
+                            html += `<rect x="${cell.x}" y="${cell.y + cell.h / 2}" width="${cell.w}" height="${cell.h / 2}" fill="${dc.secondary}" stroke="#78350f" stroke-width="0.6"/>`;
+                        }
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="none" stroke="#78350f" stroke-width="0.9"/>`;
                         textColor = '#ffffff';
+                    } else {
+                        let fill = '#fffbeb';
+                        if (BLACK_SQUARES.has(idx)) {
+                            fill = '#0f172a';
+                            textColor = '#f8fafc';
+                        } else if (COLORED_SQUARES[idx]) {
+                            fill = COLORED_SQUARES[idx].fill;
+                            textColor = '#ffffff';
+                        }
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${fill}" stroke="#78350f" stroke-width="0.9"/>`;
                     }
 
-                    html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${fill}" stroke="#78350f" stroke-width="0.9"/>`;
                     if (COLORED_SQUARES[idx]) {
                         html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="7" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.9"/>`;
                     } else if (BLACK_SQUARES.has(idx)) {
@@ -438,34 +437,6 @@
                     });
                 });
 
-                const cxTL = H / 2, cyTL = H / 2;
-                const amazighBadge = `
-                    <defs>
-                        <clipPath id="clip-home-amazigh">
-                            <polygon points="${cxTL - 34},${cyTL - 54} ${cxTL + 34},${cyTL - 54} ${cxTL + 54},${cyTL - 34} ${cxTL + 54},${cyTL + 34} ${cxTL + 34},${cyTL + 54} ${cxTL - 34},${cyTL + 54} ${cxTL - 54},${cyTL + 34} ${cxTL - 54},${cyTL - 34}"/>
-                        </clipPath>
-                    </defs>
-                    <g clip-path="url(#clip-home-amazigh)">
-                        <rect x="${cxTL - 58}" y="${cyTL - 58}" width="116" height="39" fill="#0072c6"/>
-                        <rect x="${cxTL - 58}" y="${cyTL - 19}" width="116" height="38" fill="#009e49"/>
-                        <rect x="${cxTL - 58}" y="${cyTL + 19}" width="116" height="40" fill="#fcd116"/>
-                        <text x="${cxTL}" y="${cyTL + 20}" text-anchor="middle" font-size="60" font-weight="900" fill="#d32f2f">ⵣ</text>
-                    </g>
-                `;
-
-                const brX = H + C, brY = H + C;
-                const cxBR = brX + H / 2, cyBR = brY + H / 2;
-                const moroccoBadge = `
-                    <polygon points="${cxBR},${cyBR - 38} ${cxBR + 11},${cyBR - 12} ${cxBR + 39},${cyBR - 12} ${cxBR + 16},${cyBR + 6} ${cxBR + 25},${cyBR + 34} ${cxBR},${cyBR + 18} ${cxBR - 25},${cyBR + 34} ${cxBR - 16},${cyBR + 6} ${cxBR - 39},${cyBR - 12} ${cxBR - 11},${cyBR - 12}"
-                             fill="none" stroke="#006233" stroke-width="6.5" stroke-linejoin="round"/>
-                `;
-
-                html += drawWingedHome(0, 0, '#0284c7', '#ffffff', amazighBadge, 'الأمازيغ');
-                html += drawWingedHome(H + C, 0, '#16a34a', '#14532d', '', 'البارتشي');
-                html += drawWingedHome(0, H + C, '#eab308', '#713f12', '', 'المغربي');
-                html += drawWingedHome(H + C, H + C, '#14532d', '#c1272d', moroccoBadge, 'المغرب');
-
-                // Full-color homes: Red = full Morocco flag, Blue = full Amazigh flag
                 html += `
                     <g>
                         <rect x="0" y="0" width="${H}" height="${H / 3}" fill="#0072c6"/>
@@ -707,21 +678,6 @@
                         if (move) executeMove(state.turn, move.tokenIndex, move.targetPos);
                     });
                 });
-            }
-
-            function renderDiceFor(val) {
-                const svg = document.getElementById('dice-svg-center');
-                if (!svg) return;
-                const dots = {
-                    1: [[50,50]], 2: [[28,28],[72,72]], 3: [[28,28],[50,50],[72,72]],
-                    4: [[28,28],[72,28],[28,72],[72,72]], 5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
-                    6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
-                };
-                const pts = dots[val] || dots[5];
-                svg.innerHTML = `
-                    <rect x="4" y="4" width="92" height="92" rx="18" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
-                    ${pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#0f172a"/>`).join('')}
-                `;
             }
 
             function renderPlayerDice(playerId, val) {
