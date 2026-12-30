@@ -1,156 +1,590 @@
-```html
-<!-- ... existing code ... -->
-            .glass-card {
-                background: rgba(15, 23, 42, 0.85);
-                backdrop-filter: blur(12px);
-                border: 1px solid rgba(255, 255, 255, 0.12);
-            }
-            .player-dock {
-                background: rgba(15, 23, 42, 0.88);
-                backdrop-filter: blur(12px);
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-            }
-            .player-dock-active {
-                border-color: #facc15;
-                box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.28), 0 10px 25px rgba(0, 0, 0, 0.45);
-            }
-            .player-name-input {
-                background: rgba(2, 6, 23, 0.65);
-                border: 1px solid rgba(148, 163, 184, 0.35);
-                transition: border-color 0.15s ease, background-color 0.15s ease;
-            }
-            .player-name-input:focus {
-                outline: none;
-                border-color: #facc15;
-                background: rgba(2, 6, 23, 0.95);
-            }
-        </style>
-    </head>
-<!-- ... existing code ... -->
-        <!-- Turn & Status Bar -->
-        <div class="w-full max-w-[600px] glass-card rounded-2xl px-3 py-2 mb-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <div id="turn-indicator-color" class="w-7 h-7 rounded-full border-2 border-white shadow-inner bg-red-600 flex items-center justify-center text-xs font-black">★</div>
-                <div class="text-xs text-slate-300">الدور: <strong id="turn-player-name" class="text-white">لاعب 1</strong></div>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>البارتشي المغربي - Moroccan Parcheesi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top, #0f172a 0%, #020617 65%, #000 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+        .player-dock {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+        .player-dock-active {
+            border-color: #facc15;
+            box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3), 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+        .player-name-input {
+            background: rgba(2, 6, 23, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .player-name-input:focus {
+            outline: none;
+            border-color: #facc15;
+            background: rgba(2, 6, 23, 0.95);
+        }
+        .board-wrapper {
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 3px #b45309;
+            background: #fef9c3;
+        }
+        .dice-player-btn {
+            background: linear-gradient(145deg, #451a03, #78350f);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: transform 0.15s ease, opacity 0.2s ease, filter 0.2s ease;
+            cursor: pointer;
+            perspective: 400px;
+        }
+        .dice-player-btn:active:not(:disabled) { transform: scale(0.93); }
+        .dice-player-btn:disabled { opacity: 0.42; cursor: not-allowed; filter: grayscale(0.45); }
+        @keyframes diceTumble {
+            0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
+            25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg) scale(1.12); }
+            50%  { transform: rotateX(360deg) rotateY(200deg) rotateZ(90deg) scale(0.96); }
+            75%  { transform: rotateX(540deg) rotateY(300deg) rotateZ(135deg) scale(1.1); }
+            100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(180deg) scale(1); }
+        }
+        @keyframes diceSettle {
+            0%   { transform: scale(1.18) rotate(-6deg); }
+            60%  { transform: scale(0.95) rotate(3deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .dice-rolling svg { animation: diceTumble 0.68s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+        .dice-settle svg { animation: diceSettle 0.28s ease-out; }
+        @keyframes tokenPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px #facc15); }
+            50%      { transform: scale(1.14); filter: drop-shadow(0 0 8px #fde047); }
+        }
+        .token-movable .token-inner {
+            animation: tokenPulse 0.9s infinite ease-in-out;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="w-full max-w-[600px] flex items-center justify-between gap-2 mb-2 px-1">
+        <div class="flex items-center gap-2">
+            <div class="w-10 h-10 rounded-xl bg-[#c1272d] border-2 border-emerald-500 flex items-center justify-center shadow-lg">
+                <svg viewBox="0 0 100 100" class="w-7 h-7">
+                    <polygon points="50,15 61,40 88,40 66,56 74,82 50,66 26,82 34,56 12,40 39,40" fill="none" stroke="#006233" stroke-width="8" stroke-linejoin="round"/>
+                </svg>
             </div>
-            <div id="game-status-msg" class="text-[11px] sm:text-xs font-bold text-amber-300 text-left leading-snug">
-                ارمِ النرد للبدء! (تحتاج 5 للخروج)
+            <div>
+                <h1 class="text-base sm:text-lg font-black text-amber-300 leading-tight">البارتشي المغربي</h1>
+                <p id="mode-subtitle" class="text-[11px] text-slate-400 font-bold">لعب محلي • نرد واحد • قانون مغربي</p>
             </div>
         </div>
-
-        <!-- Top Player Dock (Blue side) with editable name & dedicated dice -->
-        <div id="dock-blue" class="player-dock w-full max-w-[600px] rounded-2xl p-2 mb-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-[#0072c6] border-2 border-amber-300 flex items-center justify-center text-xs font-black shrink-0">ⵣ</div>
-                <input id="name-blue" type="text" maxlength="18" placeholder="اكتب اسم اللاعب..." value="لاعب 2"
-                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white" aria-label="اسم اللاعب العلوي">
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2 py-1 rounded-lg bg-sky-950/90 border border-sky-500/40 text-sky-200 text-xs font-bold" id="score-blue">0/4</span>
-                <button id="btn-roll-blue" data-player="blue" class="dice-btn dice-player-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-white border-2 border-sky-300/70" aria-label="نرد اللاعب العلوي">
-                    <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-9 h-9 sm:w-10 sm:h-10"></svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Game Board -->
-        <div class="board-wrapper mb-2">
-<!-- ... existing code ... -->
-        <!-- Bottom Player Dock (Red side) with editable name & dedicated dice -->
-        <div id="dock-red" class="player-dock w-full max-w-[600px] rounded-2xl p-2 mb-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-1 min-w-0">
-                <div class="w-8 h-8 rounded-full bg-[#c1272d] border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0">★</div>
-                <input id="name-red" type="text" maxlength="18" placeholder="اكتب اسم اللاعب..." value="لاعب 1"
-                       class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white" aria-label="اسم اللاعب السفلي">
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="px-2 py-1 rounded-lg bg-red-950/90 border border-red-500/40 text-red-200 text-xs font-bold" id="score-red">0/4</span>
-                <button id="btn-roll-red" data-player="red" class="dice-btn dice-player-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-white border-2 border-amber-300/70" aria-label="نرد اللاعب السفلي">
-                    <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-9 h-9 sm:w-10 sm:h-10"></svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Bottom Quick Controls -->
-        <div class="w-full max-w-[600px] flex items-center justify-end gap-2 text-xs text-slate-300 px-1">
-            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">
-                🔄 إعادة اللعب
+        <div class="flex items-center gap-1.5">
+            <button id="btn-mode-toggle" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-100 transition">
+                🤖 ضد الهاتف
+            </button>
+            <button id="btn-open-online" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black text-white shadow-lg transition">
+                🌐 أونلاين
             </button>
         </div>
-<!-- ... existing code ... -->
-            <!-- Online Modal -->
-            <div id="modal-online" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-                <div class="glass-card rounded-2xl w-full max-w-sm p-5 border border-emerald-500/40 shadow-2xl">
-                    <div class="flex items-center justify-between mb-3">
-                        <h2 class="text-lg font-black text-emerald-400">اللعب أونلاين برابط</h2>
-                        <button id="close-online" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
-                    </div>
-                    <p class="text-xs text-slate-300 mb-4 leading-relaxed">
-                        أنشئ غرفة جديدة وأرسل الرابط لصديقك ليلعب معك مباشرة في الوقت الفعلي.
-                    </p>
-                    <button id="btn-create-room" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg transition mb-3">
-<!-- ... existing code ... -->
-            // Player config
-            // Start indices: red=0, blue=34 (exactly opposite!)
-            const PLAYERS = {
-                red: {
-                    id: 'red',
-                    name: 'لاعب 1',
-                    short: 'لاعب 1',
-                    color: '#c1272d',
-                    accent: '#006233',
-                    startIndex: 0,
-                    homeEntryTrackIndex: 63
-                },
-                blue: {
-                    id: 'blue',
-                    name: 'لاعب 2',
-                    short: 'لاعب 2',
-                    color: '#0072c6',
-                    accent: '#facc15',
-                    startIndex: 34,
-                    homeEntryTrackIndex: 29
-                }
+    </header>
+
+    <!-- Active Online Room Banner -->
+    <div id="room-banner" class="hidden w-full max-w-[600px] glass-card rounded-2xl px-3 py-2 mb-2 flex items-center justify-between gap-2 border border-emerald-500/40">
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-black">غرفة: <span id="room-code-display"></span></span>
+            <span id="room-role-badge" class="text-slate-300 font-bold"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="btn-copy-link" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white">نسخ الرابط</button>
+            <button id="btn-leave-room" class="px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-[11px] font-bold text-rose-200">خروج</button>
+        </div>
+    </div>
+
+    <!-- Turn & Status Bar -->
+    <div class="w-full max-w-[600px] glass-card rounded-2xl px-3 py-2 mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+            <div id="turn-indicator-color" class="w-7 h-7 rounded-full border-2 border-white shadow-inner bg-red-600 flex items-center justify-center text-xs font-black">★</div>
+            <div class="text-xs text-slate-300">الدور: <strong id="turn-player-name" class="text-white">لاعب 1</strong></div>
+        </div>
+        <div id="game-status-msg" class="text-[11px] sm:text-xs font-bold text-amber-300 text-left leading-snug">
+            ارمِ النرد للبدء! (تحتاج 5 للخروج)
+        </div>
+    </div>
+
+    <!-- Top Player Dock (Blue / Amazigh side) -->
+    <div id="dock-blue" class="player-dock w-full max-w-[600px] rounded-2xl p-2 mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#0072c6] border-2 border-amber-300 flex items-center justify-center text-xs font-black shrink-0">ⵣ</div>
+            <input id="name-blue" type="text" maxlength="18" placeholder="اكتب اسم اللاعب..." value="لاعب 2"
+                   class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white" aria-label="اسم اللاعب العلوي">
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-1 rounded-lg bg-sky-950/90 border border-sky-500/40 text-sky-200 text-xs font-bold" id="score-blue">0/4</span>
+            <button id="btn-roll-blue" data-player="blue" class="dice-btn dice-player-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-white border-2 border-sky-300/70" aria-label="نرد اللاعب العلوي">
+                <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-9 h-9 sm:w-10 sm:h-10"></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Board -->
+    <div class="board-wrapper mb-2">
+        <svg id="board-svg" viewBox="0 0 680 680" class="w-full h-full block select-none">
+            <g id="board-static-layer"></g>
+            <g id="board-tokens-layer"></g>
+        </svg>
+    </div>
+
+    <!-- Bottom Player Dock (Red / Morocco side) -->
+    <div id="dock-red" class="player-dock w-full max-w-[600px] rounded-2xl p-2 mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#c1272d] border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0">★</div>
+            <input id="name-red" type="text" maxlength="18" placeholder="اكتب اسم اللاعب..." value="لاعب 1"
+                   class="player-name-input w-full px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white" aria-label="اسم اللاعب السفلي">
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2 py-1 rounded-lg bg-red-950/90 border border-red-500/40 text-red-200 text-xs font-bold" id="score-red">0/4</span>
+            <button id="btn-roll-red" data-player="red" class="dice-btn dice-player-btn w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center text-white border-2 border-amber-300/70" aria-label="نرد اللاعب السفلي">
+                <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-9 h-9 sm:w-10 sm:h-10"></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Quick Controls -->
+    <div class="w-full max-w-[600px] flex items-center justify-between gap-2 text-xs text-slate-300 px-1 mb-4">
+        <button id="btn-rules" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">
+            📜 القوانين
+        </button>
+        <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">
+            🔄 إعادة اللعب
+        </button>
+    </div>
+
+    <!-- Online Modal -->
+    <div id="modal-online" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-sm p-5 border border-emerald-500/40 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-black text-emerald-400">اللعب أونلاين برابط</h2>
+                <button id="close-online" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                أنشئ غرفة جديدة وأرسل الرابط لصديقك ليلعب معك مباشرة في الوقت الفعلي.
+            </p>
+            <button id="btn-create-room" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg transition mb-3">
+                إنشاء غرفة أونلاين جديدة
+            </button>
+            <div class="flex items-center gap-2 my-3">
+                <div class="h-px bg-slate-700 flex-1"></div>
+                <span class="text-[11px] text-slate-400 font-bold">أو انضم برمز غرفة</span>
+                <div class="h-px bg-slate-700 flex-1"></div>
+            </div>
+            <div class="flex items-center gap-2">
+                <input id="input-room-code" type="text" placeholder="أدخل رمز الغرفة..." class="flex-1 px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-white text-sm font-bold focus:outline-none focus:border-emerald-500">
+                <button id="btn-join-room" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black text-sm transition">دخول</button>
+            </div>
+            <p id="online-error" class="hidden text-xs text-amber-300 font-bold mt-3 text-center"></p>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-sm p-5 border border-amber-500/40 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-black text-amber-300">قانون البارتشي المغربي</h2>
+                <button id="close-rules" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <ul class="text-xs text-slate-200 space-y-2 leading-relaxed list-disc pr-4">
+                <li><strong>الخروج بـ 5:</strong> إجباري بمجرد ظهور الرقم 5 في النرد (يخرج القرص تلقائياً من خانة الانطلاق الأصلية 4 للأحمر و38 للأزرق).</li>
+                <li><strong>الرقم 6:</strong> يعطيك دوراً إضافياً، وإذا خرجت جميع أقراصك تتحرك <strong>12 خانة</strong>.</li>
+                <li><strong>3 ستات متتالية:</strong> يرجع آخر قرص تحرك إلى الدار (ما لم يدخل الممر النهائي).</li>
+                <li><strong>السدود:</strong> قرصان من نفس اللون في خانة واحدة يغلقان الطريق، وتُجبر على فتحه عند الحصول على 6.</li>
+                <li><strong>الأكل والمكافآت:</strong> أكل خصم يعطي <strong>+20 خانة</strong>، والوصول للهدف يعطي <strong>+10 خانات</strong>.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="modal-win" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-xs p-6 text-center border border-amber-400/50 shadow-2xl">
+            <h2 id="win-title" class="text-2xl font-black text-amber-300 mb-2">🏆 مبروك!</h2>
+            <p id="win-subtitle" class="text-sm text-slate-200 mb-5"></p>
+            <button id="btn-win-restart" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
+                لعب جولة جديدة
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-slate-900/95 border border-emerald-400/50 text-emerald-200 text-xs font-bold shadow-xl"></div>
+
+    <script>
+        (function () {
+            const H = 170;
+            const C = 340;
+            const B = 680;
+            const LANE = C / 3;
+            const STEP = H / 8;
+
+            const SAFE_INDICES = new Set([4, 11, 16, 21, 28, 33, 38, 45, 50, 55, 62, 67]);
+
+            const TRACK = [];
+            function buildTrack() {
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H + 2 * LANE, y: B - (i + 1) * STEP, w: LANE, h: STEP, orient: 'h' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H + C + i * STEP, y: H + 2 * LANE, w: STEP, h: LANE, orient: 'v' });
+                TRACK.push({ x: B - STEP, y: H + LANE, w: STEP, h: LANE, orient: 'v' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: B - (i + 1) * STEP, y: H, w: STEP, h: LANE, orient: 'v' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H + 2 * LANE, y: H - (i + 1) * STEP, w: LANE, h: STEP, orient: 'h' });
+                TRACK.push({ x: H + LANE, y: 0, w: LANE, h: STEP, orient: 'h' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H, y: i * STEP, w: LANE, h: STEP, orient: 'h' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H - (i + 1) * STEP, y: H, w: STEP, h: LANE, orient: 'v' });
+                TRACK.push({ x: 0, y: H + LANE, w: STEP, h: LANE, orient: 'v' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: i * STEP, y: H + 2 * LANE, w: STEP, h: LANE, orient: 'v' });
+                for (let i = 0; i < 8; i++) TRACK.push({ x: H, y: H + C + i * STEP, w: LANE, h: STEP, orient: 'h' });
+                TRACK.push({ x: H + LANE, y: B - STEP, w: LANE, h: STEP, orient: 'h' });
+            }
+            buildTrack();
+
+            const HOME_LANES = { red: [], blue: [], green: [], yellow: [] };
+            for (let i = 0; i < 7; i++) {
+                HOME_LANES.red.push({ x: H + LANE, y: B - (i + 2) * STEP, w: LANE, h: STEP });
+                HOME_LANES.blue.push({ x: H + LANE, y: (i + 1) * STEP, w: LANE, h: STEP });
+                HOME_LANES.green.push({ x: B - (i + 2) * STEP, y: H + LANE, w: STEP, h: LANE });
+                HOME_LANES.yellow.push({ x: (i + 1) * STEP, y: H + LANE, w: STEP, h: LANE });
+            }
+
+            const HOME_SPOTS = {
+                red: [{ x: B - 125, y: B - 125 }, { x: B - 45, y: B - 125 }, { x: B - 125, y: B - 45 }, { x: B - 45, y: B - 45 }],
+                blue: [{ x: 45, y: 45 }, { x: 125, y: 45 }, { x: 45, y: 125 }, { x: 125, y: 125 }]
             };
 
-            function getPlayerDisplayName(playerId) {
-                const input = document.getElementById(`name-${playerId}`);
-                const val = input ? input.value.trim() : '';
-                if (val) return val;
-                return playerId === 'red' ? 'لاعب 1' : 'لاعب 2';
-            }
-<!-- ... existing code ... -->
+            const FINISH_SPOTS = {
+                red:  [{ x: 315, y: 465 }, { x: 365, y: 465 }, { x: 315, y: 495 }, { x: 365, y: 495 }],
+                blue: [{ x: 315, y: 215 }, { x: 365, y: 215 }, { x: 315, y: 185 }, { x: 365, y: 185 }]
+            };
+
+            const PLAYERS = {
+                red:  { id: 'red',  name: 'لاعب 1', color: '#c1272d', accent: '#006233', startIndex: 4 },
+                blue: { id: 'blue', name: 'لاعب 2', color: '#0072c6', accent: '#facc15', startIndex: 38 }
+            };
+
             let state = {
                 turn: 'red',
                 dice: null,
                 diceByPlayer: { red: null, blue: null },
                 playerNames: { red: 'لاعب 1', blue: 'لاعب 2' },
-                phase: 'roll', // 'roll' | 'move' | 'gameover'
+                phase: 'roll',
                 consecutiveSixes: 0,
                 lastMoved: { red: null, blue: null },
-                bonusSteps: 0, // +20 capture or +10 finish
-                tokens: {
-                    red: [-1, -1, -1, -1],
-                    blue: [-1, -1, -1, -1]
-                },
-                mode: 'pvp2', // 'pvp2' | 'ai2' | 'online'
+                bonusSteps: 0,
+                tokens: { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] },
+                mode: 'pvp2',
                 statusMsg: 'ارمِ النرد للبدء! (تحتاج 5 للخروج)',
                 winner: null
             };
-<!-- ... existing code ... -->
-            // ==========================================
-            // 6. DICE SVG & UI UPDATES
-            // ==========================================
+
+            function getPlayerDisplayName(playerId) {
+                const input = document.getElementById(`name-${playerId}`);
+                const val = input ? input.value.trim() : '';
+                return val || (playerId === 'red' ? 'لاعب 1' : 'لاعب 2');
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(window.__toastTimer);
+                window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+            }
+
+            function renderStaticBoard() {
+                const g = document.getElementById('board-static-layer');
+                let html = '';
+
+                TRACK.forEach((cell, idx) => {
+                    let fill = '#fffbeb';
+                    if (SAFE_INDICES.has(idx)) fill = '#fde68a';
+                    if (idx === 4) fill = '#fca5a5';
+                    if (idx === 38) fill = '#93c5fd';
+                    html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${fill}" stroke="#78350f" stroke-width="0.9"/>`;
+                    if (SAFE_INDICES.has(idx)) html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="4.5" fill="#d97706" opacity="0.65"/>`;
+                    if (idx === 4) html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="7" fill="none" stroke="#b91c1c" stroke-width="2"/>`;
+                    if (idx === 38) html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="7" fill="none" stroke="#0369a1" stroke-width="2"/>`;
+                });
+
+                const laneColors = { red: '#dc2626', blue: '#0284c7', green: '#16a34a', yellow: '#eab308' };
+                Object.keys(HOME_LANES).forEach(col => {
+                    HOME_LANES[col].forEach(cell => {
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${laneColors[col]}" stroke="#1e293b" stroke-width="0.8"/>`;
+                    });
+                });
+
+                html += `
+                    <g>
+                        <rect x="0" y="0" width="${H}" height="${H / 3}" fill="#0072c6"/>
+                        <rect x="0" y="${H / 3}" width="${H}" height="${H / 3}" fill="#009e49"/>
+                        <rect x="0" y="${(2 * H) / 3}" width="${H}" height="${H / 3}" fill="#fcd116"/>
+                        <rect x="0" y="0" width="${H}" height="${H}" fill="none" stroke="#78350f" stroke-width="2"/>
+                        <text x="${H / 2}" y="${H / 2 + 12}" text-anchor="middle" font-size="64" font-weight="900" fill="#d32f2f" opacity="0.55">ⵣ</text>
+                    </g>
+                    <rect x="${H + C}" y="0" width="${H}" height="${H}" fill="#15803d" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="${H + C + H / 2}" cy="${H / 2}" r="50" fill="none" stroke="#fde68a" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.7"/>
+                    <text x="${H + C + H / 2}" y="${H / 2 + 7}" text-anchor="middle" font-size="18" font-weight="900" fill="#fef3c7" opacity="0.9">البارتشي</text>
+                    <rect x="0" y="${H + C}" width="${H}" height="${H}" fill="#ca8a04" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="${H / 2}" cy="${H + C + H / 2}" r="50" fill="none" stroke="#fef3c7" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.75"/>
+                    <text x="${H / 2}" y="${H + C + H / 2 + 7}" text-anchor="middle" font-size="18" font-weight="900" fill="#fef3c7" opacity="0.95">المغربي</text>
+                    <g>
+                        <rect x="${H + C}" y="${H + C}" width="${H}" height="${H}" fill="#c1272d" stroke="#78350f" stroke-width="2"/>
+                        <polygon points="${H + C + 85},${H + C + 32} ${H + C + 99},${H + C + 72} ${H + C + 141},${H + C + 72} ${H + C + 107},${H + C + 97} ${H + C + 120},${H + C + 137} ${H + C + 85},${H + C + 112} ${H + C + 50},${H + C + 137} ${H + C + 63},${H + C + 97} ${H + C + 29},${H + C + 72} ${H + C + 71},${H + C + 72}"
+                                 fill="none" stroke="#006233" stroke-width="7" stroke-linejoin="round" opacity="0.65"/>
+                    </g>
+                    <defs>
+                        <clipPath id="clip-center-blue"><polygon points="${H},${H} ${H + C},${H} ${B / 2},${B / 2}"/></clipPath>
+                        <clipPath id="clip-center-red"><polygon points="${H},${H + C} ${H + C},${H + C} ${B / 2},${B / 2}"/></clipPath>
+                    </defs>
+                    <polygon points="${H},${H} ${H},${H + C} ${B / 2},${B / 2}" fill="#eab308" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="${H + 62}" cy="${B / 2}" r="18" fill="#fef08a" opacity="0.55"/>
+                    <polygon points="${H + C},${H} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#16a34a" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="${H + C - 62}" cy="${B / 2}" r="18" fill="#86efac" opacity="0.55"/>
+                    <g clip-path="url(#clip-center-blue)">
+                        <rect x="${H}" y="${H}" width="${C}" height="56" fill="#0072c6"/>
+                        <rect x="${H}" y="${H + 56}" width="${C}" height="56" fill="#009e49"/>
+                        <rect x="${H}" y="${H + 112}" width="${C}" height="62" fill="#fcd116"/>
+                        <text x="${B / 2}" y="${H + 112}" text-anchor="middle" font-size="78" font-weight="900" fill="#d32f2f">ⵣ</text>
+                    </g>
+                    <polygon points="${H},${H} ${H + C},${H} ${B / 2},${B / 2}" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+                    <g clip-path="url(#clip-center-red)">
+                        <rect x="${H}" y="${B / 2}" width="${C}" height="${C / 2}" fill="#c1272d"/>
+                        <polygon points="340,404 351,434 383,434 357,453 367,484 340,465 313,484 323,453 297,434 329,434"
+                                 fill="none" stroke="#006233" stroke-width="6.5" stroke-linejoin="round"/>
+                    </g>
+                    <polygon points="${H},${H + C} ${H + C},${H + C} ${B / 2},${B / 2}" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+                `;
+                g.innerHTML = html;
+            }
+
+            function posToTrackIndex(playerId, relPos) {
+                if (relPos < 0 || relPos >= 64) return -1;
+                return (PLAYERS[playerId].startIndex + relPos) % 68;
+            }
+
+            function getTokensAtTrackIndex(trackIdx) {
+                const res = [];
+                ['red', 'blue'].forEach(pid => {
+                    state.tokens[pid].forEach((pos, idx) => {
+                        if (pos >= 0 && pos < 64 && posToTrackIndex(pid, pos) === trackIdx) {
+                            res.push({ playerId: pid, tokenIndex: idx });
+                        }
+                    });
+                });
+                return res;
+            }
+
+            function isBarrierAt(trackIdx, ownerFilter = null) {
+                const counts = { red: 0, blue: 0 };
+                getTokensAtTrackIndex(trackIdx).forEach(t => counts[t.playerId]++);
+                return ownerFilter ? counts[ownerFilter] >= 2 : (counts.red >= 2 || counts.blue >= 2);
+            }
+
+            function hasAllTokensOut(playerId) {
+                return state.tokens[playerId].every(p => p >= 0);
+            }
+
+            function getLegalMoves(playerId, steps) {
+                const moves = [];
+                const tokens = state.tokens[playerId];
+                const isBonus = state.bonusSteps > 0;
+                const effectiveSteps = (!isBonus && steps === 6 && hasAllTokensOut(playerId)) ? 12 : steps;
+
+                if (!isBonus && steps === 5) {
+                    const homeIdx = tokens.findIndex(p => p === -1);
+                    if (homeIdx !== -1 && !isBarrierAt(PLAYERS[playerId].startIndex, playerId)) {
+                        return [{ tokenIndex: homeIdx, targetPos: 0, type: 'exit' }];
+                    }
+                }
+
+                let mustBreakBarrier = false;
+                if (!isBonus && steps === 6) {
+                    for (let i = 0; i < 4; i++) {
+                        if (tokens[i] >= 0 && tokens[i] < 64 && isBarrierAt(posToTrackIndex(playerId, tokens[i]), playerId)) {
+                            mustBreakBarrier = true;
+                            break;
+                        }
+                    }
+                }
+
+                tokens.forEach((pos, idx) => {
+                    if (pos < 0 || pos === 71) return;
+                    if (mustBreakBarrier) {
+                        const ti = pos < 64 ? posToTrackIndex(playerId, pos) : -1;
+                        if (ti === -1 || !isBarrierAt(ti, playerId)) return;
+                    }
+                    const target = pos + effectiveSteps;
+                    if (target > 71) return;
+
+                    let blocked = false;
+                    for (let s = 1; s <= effectiveSteps; s++) {
+                        const stepPos = pos + s;
+                        if (stepPos < 64 && isBarrierAt(posToTrackIndex(playerId, stepPos))) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                    if (!blocked) moves.push({ tokenIndex: idx, targetPos: target, type: 'move' });
+                });
+
+                return moves;
+            }
+
+            function executeMove(playerId, tokenIndex, targetPos) {
+                const prevPos = state.tokens[playerId][tokenIndex];
+                state.tokens[playerId][tokenIndex] = targetPos;
+                state.lastMoved[playerId] = tokenIndex;
+                const actorName = getPlayerDisplayName(playerId);
+
+                let captured = false;
+                let finished = false;
+
+                if (targetPos === 71) {
+                    finished = true;
+                    if (state.tokens[playerId].every(p => p === 71)) {
+                        state.winner = playerId;
+                        state.phase = 'gameover';
+                        state.statusMsg = `🏆 فاز ${actorName} بالمباراة!`;
+                        updateUI();
+                        return;
+                    }
+                } else if (targetPos >= 0 && targetPos < 64) {
+                    const ti = posToTrackIndex(playerId, targetPos);
+                    const isSafe = SAFE_INDICES.has(ti);
+                    const opp = playerId === 'red' ? 'blue' : 'red';
+                    const isExitCapture = prevPos === -1 && targetPos === 0;
+                    if (!isSafe || isExitCapture) {
+                        state.tokens[opp].forEach((opPos, opIdx) => {
+                            if (opPos >= 0 && opPos < 64 && posToTrackIndex(opp, opPos) === ti) {
+                                state.tokens[opp][opIdx] = -1;
+                                captured = true;
+                            }
+                        });
+                    }
+                }
+
+                if (captured || finished) {
+                    state.bonusSteps = captured ? 20 : 10;
+                    const bonusMoves = getLegalMoves(playerId, state.bonusSteps);
+                    if (bonusMoves.length > 0) {
+                        state.phase = 'move';
+                        state.statusMsg = captured ? `${actorName}: أكلت قرصاً! لك +20 خانة.` : `${actorName}: وصل قرص للهدف! لك +10 خانات.`;
+                        updateUI();
+                        if (state.mode === 'ai2' && playerId === 'blue') {
+                            setTimeout(() => executeMove('blue', bonusMoves[0].tokenIndex, bonusMoves[0].targetPos), 550);
+                        }
+                        return;
+                    }
+                    state.bonusSteps = 0;
+                }
+
+                if (state.dice === 6) {
+                    state.phase = 'roll';
+                    state.statusMsg = `${actorName}: لديك دور إضافي بسبب الرقم 6!`;
+                    updateUI();
+                    if (state.mode === 'ai2' && playerId === 'blue') setTimeout(() => rollDice('blue'), 650);
+                    return;
+                }
+
+                switchTurn();
+                updateUI();
+            }
+
+            function getTokenCoords(playerId, tokenIdx, relPos, sameCellIndex, sameCellTotal) {
+                if (relPos === -1) return HOME_SPOTS[playerId][tokenIdx];
+                if (relPos === 71) return FINISH_SPOTS[playerId][tokenIdx];
+                const cell = relPos < 64 ? TRACK[posToTrackIndex(playerId, relPos)] : HOME_LANES[playerId][relPos - 64];
+                let cx = cell.x + cell.w / 2;
+                let cy = cell.y + cell.h / 2;
+                if (sameCellTotal >= 2) {
+                    const offset = (sameCellIndex === 0 ? -1 : 1) * 14;
+                    if (cell.orient === 'v') cy += offset;
+                    else cx += offset;
+                }
+                return { x: cx, y: cy };
+            }
+
+            function renderTokens() {
+                const layer = document.getElementById('board-tokens-layer');
+                const activeSteps = state.bonusSteps > 0 ? state.bonusSteps : state.dice;
+                const legalMoves = (state.phase === 'move' && activeSteps) ? getLegalMoves(state.turn, activeSteps) : [];
+                const movableMap = new Map(legalMoves.map(m => [m.tokenIndex, m]));
+
+                const groups = {};
+                ['red', 'blue'].forEach(pid => {
+                    state.tokens[pid].forEach((pos, idx) => {
+                        const key = pos >= 0 && pos < 64 ? `T_${posToTrackIndex(pid, pos)}` : `${pid}_${pos}`;
+                        if (!groups[key]) groups[key] = [];
+                        groups[key].push({ pid, idx, pos });
+                    });
+                });
+
+                let html = '';
+                Object.values(groups).forEach(list => {
+                    list.forEach((item, i) => {
+                        const { pid, idx, pos } = item;
+                        const { x, y } = getTokenCoords(pid, idx, pos, i, list.length);
+                        const isMovable = pid === state.turn && movableMap.has(idx) && !(state.mode === 'ai2' && pid === 'blue');
+                        const r = list.length >= 2 && pos >= 0 && pos < 71 ? 10.5 : 13.5;
+                        const innerSymbol = pid === 'red'
+                            ? `<polygon points="0,-7.5 2.1,-2.2 7.6,-2.2 3.1,1.2 4.8,6.5 0,3.2 -4.8,6.5 -3.1,1.2 -7.6,-2.2 -2.1,-2.2" fill="none" stroke="#006233" stroke-width="2" stroke-linejoin="round"/>`
+                            : `<text x="0" y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#facc15">ⵣ</text>`;
+                        html += `
+                            <g transform="translate(${x}, ${y})" class="${isMovable ? 'token-movable' : ''}" data-pid="${pid}" data-idx="${idx}">
+                                <g class="token-inner">
+                                    <circle cx="0" cy="0" r="${r}" fill="${pid === 'red' ? '#fff' : '#eff6ff'}" stroke="${pid === 'red' ? '#991b1b' : '#0369a1'}" stroke-width="3.2"/>
+                                    <circle cx="0" cy="0" r="${r - 2.6}" fill="none" stroke="${pid === 'red' ? '#c1272d' : '#0072c6'}" stroke-width="1.3"/>
+                                    ${innerSymbol}
+                                </g>
+                            </g>
+                        `;
+                    });
+                });
+
+                layer.innerHTML = html;
+                layer.querySelectorAll('.token-movable').forEach(node => {
+                    node.addEventListener('click', () => {
+                        const move = movableMap.get(parseInt(node.getAttribute('data-idx'), 10));
+                        if (move) executeMove(state.turn, move.tokenIndex, move.targetPos);
+                    });
+                });
+            }
+
             function renderDiceFor(playerId, val) {
                 const svg = document.getElementById(`dice-svg-${playerId}`);
                 if (!svg) return;
                 const dots = {
-                    1: [[50,50]],
-                    2: [[28,28],[72,72]],
-                    3: [[28,28],[50,50],[72,72]],
-                    4: [[28,28],[72,28],[28,72],[72,72]],
-                    5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+                    1: [[50,50]], 2: [[28,28],[72,72]], 3: [[28,28],[50,50],[72,72]],
+                    4: [[28,28],[72,28],[28,72],[72,72]], 5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
                     6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
                 };
                 const pts = dots[val] || dots[5];
@@ -165,17 +599,12 @@
                 renderDiceFor('blue', state.diceByPlayer?.blue ?? val ?? 5);
             }
 
-            function isOnlineLocked() {
-                return state.mode === 'online' && myRole !== state.turn;
-            }
-
             function updateUI() {
                 const pl = PLAYERS[state.turn];
-                const currentName = getPlayerDisplayName(state.turn);
                 const ind = document.getElementById('turn-indicator-color');
                 ind.style.backgroundColor = pl.color;
                 ind.textContent = state.turn === 'red' ? '★' : 'ⵣ';
-                document.getElementById('turn-player-name').textContent = currentName;
+                document.getElementById('turn-player-name').textContent = getPlayerDisplayName(state.turn);
                 document.getElementById('game-status-msg').textContent = state.statusMsg;
 
                 const redDock = document.getElementById('dock-red');
@@ -188,18 +617,14 @@
                 const rollRedBtn = document.getElementById('btn-roll-red');
                 const rollBlueBtn = document.getElementById('btn-roll-blue');
                 const isRolling = rollRedBtn.classList.contains('dice-rolling') || rollBlueBtn.classList.contains('dice-rolling');
-                const canRollRed = !isRolling && state.phase === 'roll' && !state.winner && state.turn === 'red' && !(state.mode === 'online' && myRole !== 'red');
-                const canRollBlue = !isRolling && state.phase === 'roll' && !state.winner && state.turn === 'blue' && !(state.mode === 'online' && myRole !== 'blue') && !(state.mode === 'ai2');
-                rollRedBtn.disabled = !canRollRed;
-                rollBlueBtn.disabled = !canRollBlue;
+                rollRedBtn.disabled = !(!isRolling && state.phase === 'roll' && !state.winner && state.turn === 'red');
+                rollBlueBtn.disabled = !(!isRolling && state.phase === 'roll' && !state.winner && state.turn === 'blue' && state.mode !== 'ai2');
 
                 renderDice(state.dice || 5);
                 renderTokens();
 
-                const redDone = state.tokens.red.filter(p => p === 71).length;
-                const blueDone = state.tokens.blue.filter(p => p === 71).length;
-                document.getElementById('score-red').textContent = `${redDone}/4`;
-                document.getElementById('score-blue').textContent = `${blueDone}/4`;
+                document.getElementById('score-red').textContent = `${state.tokens.red.filter(p => p === 71).length}/4`;
+                document.getElementById('score-blue').textContent = `${state.tokens.blue.filter(p => p === 71).length}/4`;
 
                 if (state.winner) {
                     const winnerName = getPlayerDisplayName(state.winner);
@@ -211,36 +636,31 @@
                 }
             }
 
-            // ==========================================
-            // 7. TURN ACTIONS
-            // ==========================================
-            async function rollDice(actingPlayer = state.turn) {
-                if (state.phase !== 'roll' || state.winner || actingPlayer !== state.turn || isOnlineLocked()) return;
+            function rollDice(actingPlayer = state.turn) {
+                if (state.phase !== 'roll' || state.winner || actingPlayer !== state.turn) return;
                 const rollBtn = document.getElementById(`btn-roll-${actingPlayer}`);
-                const diceSvg = document.getElementById(`dice-svg-${actingPlayer}`);
-                if (!rollBtn || !diceSvg) return;
+                if (!rollBtn) return;
+
                 document.getElementById('btn-roll-red').disabled = true;
                 document.getElementById('btn-roll-blue').disabled = true;
                 rollBtn.classList.remove('dice-settle');
                 rollBtn.classList.add('dice-rolling');
 
-                // Rapidly cycle random faces during the 3D tumble for a realistic effect
                 const tumbleInterval = setInterval(() => {
                     renderDiceFor(actingPlayer, Math.floor(Math.random() * 6) + 1);
                 }, 85);
 
-                setTimeout(async () => {
+                setTimeout(() => {
                     clearInterval(tumbleInterval);
                     rollBtn.classList.remove('dice-rolling');
                     rollBtn.classList.add('dice-settle');
 
                     const val = Math.floor(Math.random() * 6) + 1;
                     state.dice = val;
-                    state.diceByPlayer = { ...(state.diceByPlayer || { red: null, blue: null }), [actingPlayer]: val };
+                    state.diceByPlayer = { ...state.diceByPlayer, [actingPlayer]: val };
                     state.bonusSteps = 0;
                     const actorName = getPlayerDisplayName(actingPlayer);
 
-                    // Track consecutive 6s
                     if (val === 6) {
                         state.consecutiveSixes += 1;
                         if (state.consecutiveSixes === 3) {
@@ -254,7 +674,6 @@
                             state.consecutiveSixes = 0;
                             switchTurn();
                             updateUI();
-                            await syncRoomState();
                             return;
                         }
                     } else {
@@ -271,8 +690,7 @@
                             switchTurn();
                         }
                     } else if (moves.length === 1 && moves[0].type === 'exit') {
-                        // Auto-exit token immediately on rolling 5 (Moroccan rule: mandatory exit)
-                        state.statusMsg = `${actorName}: حصلت على 5! خرج قرص إلى الشريط.`;
+                        state.statusMsg = `${actorName}: حصلت على 5! خرج قرص تلقائياً.`;
                         executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos);
                         return;
                     } else if (moves.length === 1 && state.mode === 'ai2' && state.turn === 'blue') {
@@ -282,171 +700,25 @@
                         state.phase = 'move';
                         state.statusMsg = `${actorName}: حصلت على ${val}! اختر قرصاً للتحرك.`;
                         if (state.mode === 'ai2' && state.turn === 'blue') {
-                            setTimeout(() => {
-                                const pick = moves[0];
-                                executeMove('blue', pick.tokenIndex, pick.targetPos);
-                            }, 600);
+                            setTimeout(() => executeMove('blue', moves[0].tokenIndex, moves[0].targetPos), 550);
                         }
                     }
 
                     updateUI();
-                    await syncRoomState();
                 }, 680);
             }
-<!-- ... existing code ... -->
+
             function switchTurn() {
                 state.turn = state.turn === 'red' ? 'blue' : 'red';
                 state.phase = 'roll';
                 state.dice = null;
                 state.consecutiveSixes = 0;
                 state.bonusSteps = 0;
-                const nextName = getPlayerDisplayName(state.turn);
-                state.statusMsg = `دور ${nextName} — ارمِ النرد!`;
-                if (state.mode === 'ai2' && state.turn === 'blue') {
-                    setTimeout(() => rollDice('blue'), 700);
-                }
+                state.statusMsg = `دور ${getPlayerDisplayName(state.turn)} — ارمِ النرد!`;
+                if (state.mode === 'ai2' && state.turn === 'blue') setTimeout(() => rollDice('blue'), 680);
             }
 
-            window.__parcheesiGame = {
-                getState: () => state,
-                setState: (next) => {
-                    state = {
-                        ...state,
-                        ...next,
-                        diceByPlayer: {
-                            red: null,
-                            blue: null,
-                            ...(next?.diceByPlayer || {})
-                        },
-                        playerNames: {
-                            red: getPlayerDisplayName('red'),
-                            blue: getPlayerDisplayName('blue'),
-                            ...(next?.playerNames || {})
-                        }
-                    };
-                },
-                getPlayerDisplayName,
-                updateUI,
-                renderDice
-            };
-                state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
-                state.turn = 'red';
-                state.dice = null;
-                state.diceByPlayer = { red: null, blue: null };
-                state.phase = 'roll';
-                state.winner = null;
-                state.bonusSteps = 0;
-                state.consecutiveSixes = 0;
-                state.statusMsg = `تم إنشاء الغرفة ${code}. بانتظار انضمام اللاعب الثاني...`;
-
-                try {
-                    await setDoc(getRoomDocRef(code), {
-                        hostUid: currentUser?.uid || 'anon',
-                        createdAt: Date.now(),
-                        updatedAt: Date.now(),
-                        state: JSON.stringify(state)
-                    });
-                    activeRoomId = code;
-                    safeReplaceRoomQuery(code);
-                    document.getElementById('modal-online').classList.add('hidden');
-                    showRoomBanner(code);
-                    listenToRoom(code);
-                    updateUI();
-                } catch (e) {
-                    console.error("Create room error:", e);
-                    errEl.textContent = e?.code === 'permission-denied'
-                        ? 'تعذر إنشاء الغرفة بسبب صلاحيات قاعدة البيانات.'
-                        : 'فشل إنشاء الغرفة بسبب مشكلة في الاتصال أو الصلاحيات.';
-                    errEl.classList.remove('hidden');
-                } finally {
-                    btn.disabled = false;
-                    btn.textContent = 'إنشاء غرفة أونلاين جديدة';
-                }
-            }
-<!-- ... existing code ... -->
-            function listenToRoom(code) {
-                if (unsubRoom) unsubRoom();
-                unsubRoom = onSnapshot(getRoomDocRef(code), (snap) => {
-                    if (!snap.exists()) return;
-                    const data = snap.data();
-                    if (!data.state) return;
-                    isApplyingRemote = true;
-                    try {
-                        const remoteState = JSON.parse(data.state);
-                        state = { ...remoteState, mode: 'online' };
-                        if (remoteState.playerNames) {
-                            const redInput = document.getElementById('name-red');
-                            const blueInput = document.getElementById('name-blue');
-                            if (redInput && document.activeElement !== redInput && remoteState.playerNames.red) {
-                                redInput.value = remoteState.playerNames.red;
-                            }
-                            if (blueInput && document.activeElement !== blueInput && remoteState.playerNames.blue) {
-                                blueInput.value = remoteState.playerNames.blue;
-                            }
-                        }
-                        updateUI();
-                    } catch (e) {
-                        console.error("Parse state error:", e);
-                    } finally {
-                        isApplyingRemote = false;
-                    }
-                }, (err) => {
-                    console.error("Snapshot error:", err);
-                });
-            }
-
-            function showRoomBanner(code) {
-                document.getElementById('room-banner').classList.remove('hidden');
-                document.getElementById('room-code-display').textContent = code;
-                const role = myRole || 'red';
-                const myName = getPlayerDisplayName(role);
-                document.getElementById('room-role-badge').textContent = `أنت: ${myName}`;
-                document.getElementById('mode-subtitle').textContent = 'لعب أونلاين مباشر';
-            }
-
-            window.__parcheesiOnline = {
-                getRoomId: () => activeRoomId,
-                getRole: () => myRole,
-                sync: () => syncRoomState(),
-                showBanner: (code) => showRoomBanner(code)
-            };
-
-            // ==========================================
-            // 9. EVENT LISTENERS & INIT
-            // ==========================================
-            document.getElementById('btn-roll-red').addEventListener('click', () => rollDice('red'));
-            document.getElementById('btn-roll-blue').addEventListener('click', () => rollDice('blue'));
-            ['red', 'blue'].forEach(pid => {
-                const input = document.getElementById(`name-${pid}`);
-                input.addEventListener('change', () => {
-                    const currentState = window.__parcheesiGame?.getState?.() || state;
-                    currentState.playerNames = {
-                        red: getPlayerDisplayName('red'),
-                        blue: getPlayerDisplayName('blue')
-                    };
-                    if (window.__parcheesiOnline?.getRoomId?.() && window.__parcheesiOnline?.getRole?.()) {
-                        window.__parcheesiOnline.showBanner(window.__parcheesiOnline.getRoomId());
-                    }
-                    updateUI();
-                    window.__parcheesiOnline?.sync?.();
-                });
-            });
-            document.getElementById('btn-reset').addEventListener('click', () => {
-                const currentState = window.__parcheesiGame?.getState?.() || state;
-                currentState.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
-                currentState.turn = 'red';
-                currentState.dice = null;
-                currentState.diceByPlayer = { red: null, blue: null };
-                currentState.phase = 'roll';
-                currentState.winner = null;
-                currentState.bonusSteps = 0;
-                currentState.consecutiveSixes = 0;
-                currentState.statusMsg = 'جولة جديدة! ارمِ النرد.';
-                updateUI();
-                window.__parcheesiOnline?.sync?.();
-            });
-            });
-            document.getElementById('btn-reset').addEventListener('click', () => {
+            function resetGame() {
                 state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
                 state.turn = 'red';
                 state.dice = null;
@@ -457,8 +729,56 @@
                 state.consecutiveSixes = 0;
                 state.statusMsg = 'جولة جديدة! ارمِ النرد.';
                 updateUI();
-                syncRoomState();
-            });
-<!-- ... existing code ... -->
+            }
 
-```
+            document.getElementById('btn-roll-red').addEventListener('click', () => rollDice('red'));
+            document.getElementById('btn-roll-blue').addEventListener('click', () => rollDice('blue'));
+            document.getElementById('btn-reset').addEventListener('click', resetGame);
+            document.getElementById('btn-win-restart').addEventListener('click', resetGame);
+
+            ['red', 'blue'].forEach(pid => {
+                document.getElementById(`name-${pid}`).addEventListener('input', () => {
+                    state.playerNames[pid] = getPlayerDisplayName(pid);
+                    document.getElementById('turn-player-name').textContent = getPlayerDisplayName(state.turn);
+                });
+            });
+
+            document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+                state.mode = state.mode === 'pvp2' ? 'ai2' : 'pvp2';
+                const btn = document.getElementById('btn-mode-toggle');
+                const sub = document.getElementById('mode-subtitle');
+                if (state.mode === 'ai2') {
+                    btn.textContent = '👥 لاعبين محلياً';
+                    sub.textContent = 'ضد الهاتف • نرد واحد • قانون مغربي';
+                    showToast('تم تفعيل اللعب ضد الهاتف');
+                    if (state.turn === 'blue' && state.phase === 'roll') setTimeout(() => rollDice('blue'), 500);
+                } else {
+                    btn.textContent = '🤖 ضد الهاتف';
+                    sub.textContent = 'لعب محلي • نرد واحد • قانون مغربي';
+                    showToast('تم تفعيل اللعب المحلي للاعبين');
+                }
+                updateUI();
+            });
+
+            document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
+            document.getElementById('close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
+            document.getElementById('btn-open-online').addEventListener('click', () => document.getElementById('modal-online').classList.remove('hidden'));
+            document.getElementById('close-online').addEventListener('click', () => document.getElementById('modal-online').classList.add('hidden'));
+
+            document.getElementById('btn-create-room').addEventListener('click', () => {
+                const err = document.getElementById('online-error');
+                err.textContent = 'لتفعيل الأونلاين بين جهازين، ارفع هذا الملف على GitHub Pages واربطه بقاعدة بيانات Firebase الخاصة بك.';
+                err.classList.remove('hidden');
+            });
+            document.getElementById('btn-join-room').addEventListener('click', () => {
+                const err = document.getElementById('online-error');
+                err.textContent = 'الربط المباشر غير متاح محلياً بدون خادم Firebase.';
+                err.classList.remove('hidden');
+            });
+
+            renderStaticBoard();
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
