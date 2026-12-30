@@ -51,9 +51,10 @@
             max-width: 600px;
             aspect-ratio: 1 / 1;
             position: relative;
-            border-radius: 18px;
+            border-radius: 20px;
             overflow: hidden;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 0 3px #b45309;
+            border: 6px solid #f59e0b;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72), 0 0 0 2px #78350f, inset 0 0 0 3px #1e293b;
             background: #fef9c3;
         }
         .home-dice-overlay {
@@ -391,20 +392,31 @@
 
             function renderStaticBoard() {
                 const g = document.getElementById('board-static-layer');
-                let html = '';
+                let html = `
+                    <defs>
+                        <linearGradient id="blend-67" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#dc2626"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </linearGradient>
+                        <linearGradient id="blend-16" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#16a34a"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </linearGradient>
+                        <linearGradient id="blend-33" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#0284c7"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </linearGradient>
+                        <linearGradient id="blend-50" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#eab308"/>
+                            <stop offset="100%" stop-color="#0f172a"/>
+                        </linearGradient>
+                    </defs>
+                `;
 
                 TRACK.forEach((cell, idx) => {
                     let textColor = '#475569';
                     if (DUAL_COLOR_SQUARES[idx]) {
-                        const dc = DUAL_COLOR_SQUARES[idx];
-                        if (cell.orient === 'h') {
-                            html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w / 2}" height="${cell.h}" fill="${dc.primary}" stroke="#78350f" stroke-width="0.6"/>`;
-                            html += `<rect x="${cell.x + cell.w / 2}" y="${cell.y}" width="${cell.w / 2}" height="${cell.h}" fill="${dc.secondary}" stroke="#78350f" stroke-width="0.6"/>`;
-                        } else {
-                            html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h / 2}" fill="${dc.primary}" stroke="#78350f" stroke-width="0.6"/>`;
-                            html += `<rect x="${cell.x}" y="${cell.y + cell.h / 2}" width="${cell.w}" height="${cell.h / 2}" fill="${dc.secondary}" stroke="#78350f" stroke-width="0.6"/>`;
-                        }
-                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="none" stroke="#78350f" stroke-width="0.9"/>`;
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="url(#blend-${idx})" stroke="#78350f" stroke-width="0.9"/>`;
                         textColor = '#ffffff';
                     } else {
                         let fill = '#fffbeb';
@@ -473,6 +485,7 @@
                         <polygon points="${H},${H + C} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#dc2626" stroke="#1e293b" stroke-width="2"/>
                         <circle cx="${B / 2}" cy="${H + C - 62}" r="18" fill="#fecaca" opacity="0.55"/>
                     </g>
+                    <rect x="2" y="2" width="${B - 4}" height="${B - 4}" fill="none" stroke="#1e293b" stroke-width="4" rx="12"/>
                 `;
                 g.innerHTML = html;
             }
