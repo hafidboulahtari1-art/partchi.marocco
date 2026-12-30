@@ -60,10 +60,10 @@
         .home-dice-overlay {
             position: absolute;
             z-index: 20;
-            width: 54px;
-            height: 54px;
+            width: 58px;
+            height: 58px;
             transform: translate(-50%, -50%);
-            border-radius: 13px;
+            border-radius: 14px;
             background: #ffffff;
             border: 3px solid #1e293b;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
@@ -79,10 +79,11 @@
         }
         .home-dice-overlay:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.92); }
         .home-dice-overlay:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.25); }
-        .home-dice-red    { left: 87.5%; top: 87.5%; }
-        .home-dice-green  { left: 87.5%; top: 12.5%; }
-        .home-dice-blue   { left: 12.5%; top: 12.5%; }
-        .home-dice-yellow { left: 12.5%; top: 87.5%; }
+        /* مواقع النرد متمركزة في وسط المنازل الجديدة (H=220 من 680 أي 16.18% و 83.82%) */
+        .home-dice-red    { left: 83.82%; top: 83.82%; }
+        .home-dice-green  { left: 83.82%; top: 16.18%; }
+        .home-dice-blue   { left: 16.18%; top: 16.18%; }
+        .home-dice-yellow { left: 16.18%; top: 83.82%; }
         @keyframes diceTumble {
             0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
             25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg) scale(1.12); }
@@ -145,7 +146,7 @@
         </div>
     </div>
 
-    <!-- Top Docks Row (Green & Blue in RTL: right-to-left) -->
+    <!-- Top Docks Row (Green & Blue in RTL) -->
     <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <div id="dock-green" class="player-dock hidden rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -171,20 +172,20 @@
             <g id="board-tokens-layer"></g>
         </svg>
         <button id="btn-roll-red" data-player="red" class="home-dice-overlay home-dice-red" aria-label="نرد اللاعب الأحمر">
-            <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-11 h-11"></svg>
+            <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-12 h-12"></svg>
         </button>
         <button id="btn-roll-green" data-player="green" class="home-dice-overlay home-dice-green hidden" aria-label="نرد اللاعب الأخضر">
-            <svg id="dice-svg-green" viewBox="0 0 100 100" class="w-11 h-11"></svg>
+            <svg id="dice-svg-green" viewBox="0 0 100 100" class="w-12 h-12"></svg>
         </button>
         <button id="btn-roll-blue" data-player="blue" class="home-dice-overlay home-dice-blue" aria-label="نرد اللاعب الأزرق">
-            <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-11 h-11"></svg>
+            <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-12 h-12"></svg>
         </button>
         <button id="btn-roll-yellow" data-player="yellow" class="home-dice-overlay home-dice-yellow hidden" aria-label="نرد اللاعب الأصفر">
-            <svg id="dice-svg-yellow" viewBox="0 0 100 100" class="w-11 h-11"></svg>
+            <svg id="dice-svg-yellow" viewBox="0 0 100 100" class="w-12 h-12"></svg>
         </button>
     </div>
 
-    <!-- Bottom Docks Row (Red & Yellow in RTL: right-to-left) -->
+    <!-- Bottom Docks Row (Red & Yellow in RTL) -->
     <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <div id="dock-red" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
@@ -268,11 +269,12 @@
 
     <script>
         (function () {
-            const H = 170;
-            const C = 340;
+            // تصغير المثلثات الوسطى (C = 240 بدلاً من 340) وتوسيع أذرع الشريط الحسابي (H = 220 بدلاً من 170)
             const B = 680;
-            const LANE = C / 3;
-            const STEP = H / 8;
+            const H = 220;
+            const C = B - 2 * H; // 240
+            const LANE = C / 3;  // 80
+            const STEP = H / 8;  // 27.5 (مربعات أكبر وأوضح!)
 
             const COLORED_SQUARES = {
                 4:  { fill: '#dc2626', ring: '#7f1d1d' },
@@ -323,28 +325,28 @@
 
             const HOME_SPOTS = {
                 red: [
-                    { x: B - 126, y: B - 126 }, { x: B - 44,  y: B - 126 },
-                    { x: B - 126, y: B - 44 },  { x: B - 44,  y: B - 44 }
+                    { x: H + C + 54, y: H + C + 54 },  { x: B - 54, y: H + C + 54 },
+                    { x: H + C + 54, y: B - 54 },      { x: B - 54, y: B - 54 }
                 ],
                 blue: [
-                    { x: 44,  y: 44 },  { x: 126, y: 44 },
-                    { x: 44,  y: 126 }, { x: 126, y: 126 }
+                    { x: 54, y: 54 },      { x: H - 54, y: 54 },
+                    { x: 54, y: H - 54 },  { x: H - 54, y: H - 54 }
                 ],
                 green: [
-                    { x: H + C + 44,  y: 44 },  { x: H + C + 126, y: 44 },
-                    { x: H + C + 44,  y: 126 }, { x: H + C + 126, y: 126 }
+                    { x: H + C + 54, y: 54 },      { x: B - 54, y: 54 },
+                    { x: H + C + 54, y: H - 54 },  { x: B - 54, y: H - 54 }
                 ],
                 yellow: [
-                    { x: 44,  y: H + C + 44 },  { x: 126, y: H + C + 44 },
-                    { x: 44,  y: H + C + 126 }, { x: 126, y: H + C + 126 }
+                    { x: 54, y: H + C + 54 },  { x: H - 54, y: H + C + 54 },
+                    { x: 54, y: B - 54 },      { x: H - 54, y: B - 54 }
                 ]
             };
 
             const FINISH_SPOTS = {
-                red:    [{ x: 315, y: 465 }, { x: 365, y: 465 }, { x: 315, y: 495 }, { x: 365, y: 495 }],
-                blue:   [{ x: 315, y: 215 }, { x: 365, y: 215 }, { x: 315, y: 185 }, { x: 365, y: 185 }],
-                green:  [{ x: 465, y: 315 }, { x: 465, y: 365 }, { x: 495, y: 315 }, { x: 495, y: 365 }],
-                yellow: [{ x: 215, y: 315 }, { x: 215, y: 365 }, { x: 185, y: 315 }, { x: 185, y: 365 }]
+                red:    [{ x: 320, y: 410 }, { x: 360, y: 410 }, { x: 320, y: 440 }, { x: 360, y: 440 }],
+                blue:   [{ x: 320, y: 270 }, { x: 360, y: 270 }, { x: 320, y: 240 }, { x: 360, y: 240 }],
+                green:  [{ x: 410, y: 320 }, { x: 410, y: 360 }, { x: 440, y: 320 }, { x: 440, y: 360 }],
+                yellow: [{ x: 270, y: 320 }, { x: 270, y: 360 }, { x: 240, y: 320 }, { x: 240, y: 360 }]
             };
 
             const PLAYERS = {
@@ -414,9 +416,9 @@
                 `;
 
                 TRACK.forEach((cell, idx) => {
-                    let textColor = '#475569';
+                    let textColor = '#334155';
                     if (DUAL_COLOR_SQUARES[idx]) {
-                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="url(#blend-${idx})" stroke="#78350f" stroke-width="0.9"/>`;
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="url(#blend-${idx})" stroke="#78350f" stroke-width="1"/>`;
                         textColor = '#ffffff';
                     } else {
                         let fill = '#fffbeb';
@@ -427,63 +429,65 @@
                             fill = COLORED_SQUARES[idx].fill;
                             textColor = '#ffffff';
                         }
-                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${fill}" stroke="#78350f" stroke-width="0.9"/>`;
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${fill}" stroke="#78350f" stroke-width="1"/>`;
                     }
 
                     if (COLORED_SQUARES[idx]) {
-                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="7" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.9"/>`;
+                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="8" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>`;
                     } else if (BLACK_SQUARES.has(idx)) {
-                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="4.2" fill="#facc15" opacity="0.85"/>`;
+                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="4.8" fill="#facc15" opacity="0.9"/>`;
                     }
 
                     const num = idx + 1;
-                    const nx = cell.orient === 'h' ? cell.x + 11 : cell.x + cell.w / 2;
-                    const ny = cell.orient === 'h' ? cell.y + cell.h / 2 + 3.5 : cell.y + 11;
-                    html += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${textColor}" opacity="0.95">${num}</text>`;
+                    const nx = cell.orient === 'h' ? cell.x + 13 : cell.x + cell.w / 2;
+                    const ny = cell.orient === 'h' ? cell.y + cell.h / 2 + 4 : cell.y + 13;
+                    html += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${textColor}" opacity="0.96">${num}</text>`;
                 });
 
                 const laneColors = { red: '#dc2626', blue: '#0284c7', green: '#16a34a', yellow: '#eab308' };
                 Object.keys(HOME_LANES).forEach(col => {
                     HOME_LANES[col].forEach(cell => {
-                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${laneColors[col]}" stroke="#1e293b" stroke-width="0.8"/>`;
+                        html += `<rect x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${cell.h}" fill="${laneColors[col]}" stroke="#1e293b" stroke-width="0.9"/>`;
                     });
                 });
 
+                // المنازل الأربعة (220x220)
                 html += `
                     <g>
                         <rect x="0" y="0" width="${H}" height="${H / 3}" fill="#0072c6"/>
                         <rect x="0" y="${H / 3}" width="${H}" height="${H / 3}" fill="#009e49"/>
                         <rect x="0" y="${(2 * H) / 3}" width="${H}" height="${H / 3}" fill="#fcd116"/>
-                        <rect x="0" y="0" width="${H}" height="${H}" fill="none" stroke="#1e293b" stroke-width="2.2"/>
-                        <text x="${H / 2}" y="${H / 2 + 12}" text-anchor="middle" font-size="68" font-weight="900" fill="#d32f2f" opacity="0.55">ⵣ</text>
-                        <text x="${H / 2}" y="${H - 8}" text-anchor="middle" font-size="13" font-weight="900" fill="#ffffff" stroke="#0f172a" stroke-width="0.6" paint-order="stroke">الأمازيغ</text>
+                        <rect x="0" y="0" width="${H}" height="${H}" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+                        <text x="${H / 2}" y="${H / 2 + 16}" text-anchor="middle" font-size="88" font-weight="900" fill="#d32f2f" opacity="0.55">ⵣ</text>
+                        <text x="${H / 2}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff" stroke="#0f172a" stroke-width="0.7" paint-order="stroke">الأمازيغ</text>
                     </g>
                     <g>
-                        <rect x="${H + C}" y="0" width="${H}" height="${H}" fill="#15803d" stroke="#1e293b" stroke-width="2.2"/>
-                        <text x="${H + C + H / 2}" y="${H - 8}" text-anchor="middle" font-size="13" font-weight="900" fill="#fef3c7">البارتشي</text>
+                        <rect x="${H + C}" y="0" width="${H}" height="${H}" fill="#15803d" stroke="#1e293b" stroke-width="2.4"/>
+                        <text x="${H + C + H / 2}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">البارتشي</text>
                     </g>
                     <g>
-                        <rect x="0" y="${H + C}" width="${H}" height="${H}" fill="#ca8a04" stroke="#1e293b" stroke-width="2.2"/>
-                        <text x="${H / 2}" y="${B - 8}" text-anchor="middle" font-size="13" font-weight="900" fill="#fef3c7">المغربي</text>
+                        <rect x="0" y="${H + C}" width="${H}" height="${H}" fill="#ca8a04" stroke="#1e293b" stroke-width="2.4"/>
+                        <text x="${H / 2}" y="${B - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">المغربي</text>
                     </g>
                     <g>
-                        <rect x="${H + C}" y="${H + C}" width="${H}" height="${H}" fill="#c1272d" stroke="#1e293b" stroke-width="2.2"/>
-                        <polygon points="${H + C + 85},${H + C + 28} ${H + C + 101},${H + C + 68} ${H + C + 144},${H + C + 68} ${H + C + 109},${H + C + 94} ${H + C + 122},${H + C + 136} ${H + C + 85},${H + C + 111} ${H + C + 48},${H + C + 136} ${H + C + 61},${H + C + 94} ${H + C + 26},${H + C + 68} ${H + C + 69},${H + C + 68}"
-                                 fill="none" stroke="#006233" stroke-width="8" stroke-linejoin="round" opacity="0.72"/>
-                        <text x="${H + C + H / 2}" y="${B - 8}" text-anchor="middle" font-size="13" font-weight="900" fill="#fef3c7">المغرب</text>
+                        <rect x="${H + C}" y="${H + C}" width="${H}" height="${H}" fill="#c1272d" stroke="#1e293b" stroke-width="2.4"/>
+                        <polygon points="${H + C + 110},${H + C + 36} ${H + C + 130},${H + C + 88} ${H + C + 186},${H + C + 88} ${H + C + 141},${H + C + 121} ${H + C + 157},${H + C + 174} ${H + C + 110},${H + C + 142} ${H + C + 63},${H + C + 174} ${H + C + 79},${H + C + 121} ${H + C + 34},${H + C + 88} ${H + C + 90},${H + C + 88}"
+                                 fill="none" stroke="#006233" stroke-width="10" stroke-linejoin="round" opacity="0.72"/>
+                        <text x="${H + C + H / 2}" y="${B - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">المغرب</text>
                     </g>
                 `;
 
+                // المثلثات الوسطى المصغرة (240x240)
                 html += `
                     <g>
                         <polygon points="${H},${H} ${H},${H + C} ${B / 2},${B / 2}" fill="#eab308" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${H + 62}" cy="${B / 2}" r="18" fill="#fef08a" opacity="0.55"/>
+                        <circle cx="${H + 44}" cy="${B / 2}" r="14" fill="#fef08a" opacity="0.6"/>
                         <polygon points="${H + C},${H} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#16a34a" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${H + C - 62}" cy="${B / 2}" r="18" fill="#86efac" opacity="0.55"/>
+                        <circle cx="${H + C - 44}" cy="${B / 2}" r="14" fill="#86efac" opacity="0.6"/>
                         <polygon points="${H},${H} ${H + C},${H} ${B / 2},${B / 2}" fill="#0284c7" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${B / 2}" cy="${H + 62}" r="18" fill="#bae6fd" opacity="0.55"/>
+                        <circle cx="${B / 2}" cy="${H + 44}" r="14" fill="#bae6fd" opacity="0.6"/>
                         <polygon points="${H},${H + C} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#dc2626" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${B / 2}" cy="${H + C - 62}" r="18" fill="#fecaca" opacity="0.55"/>
+                        <circle cx="${B / 2}" cy="${H + C - 44}" r="14" fill="#fecaca" opacity="0.6"/>
                     </g>
                     <rect x="2" y="2" width="${B - 4}" height="${B - 4}" fill="none" stroke="#1e293b" stroke-width="4" rx="12"/>
                 `;
@@ -634,7 +638,7 @@
                 let cx = cell.x + cell.w / 2;
                 let cy = cell.y + cell.h / 2;
                 if (sameCellTotal >= 2) {
-                    const spread = sameCellTotal >= 3 ? 10 : 14;
+                    const spread = sameCellTotal >= 3 ? 11 : 16;
                     const offset = (sameCellIndex - (sameCellTotal - 1) / 2) * spread;
                     if (cell.orient === 'v') cy += offset;
                     else cx += offset;
@@ -670,7 +674,7 @@
                         const { pid, idx, pos } = item;
                         const { x, y } = getTokenCoords(pid, idx, pos, i, list.length);
                         const isMovable = pid === state.turn && movableMap.has(idx) && !(state.mode === 'ai2' && pid !== 'red');
-                        const r = list.length >= 2 && pos >= 0 && pos < 71 ? 10.5 : 13.5;
+                        const r = list.length >= 2 && pos >= 0 && pos < 71 ? 11.5 : 15;
                         const st = styleMap[pid];
                         html += `
                             <g transform="translate(${x}, ${y})" class="${isMovable ? 'token-movable' : ''}" data-pid="${pid}" data-idx="${idx}">
