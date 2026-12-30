@@ -1,0 +1,1282 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>البارتشي المغربي - Moroccan Parcheesi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at top, #0f2922 0%, #071318 60%, #04090d 100%);
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .board-wrapper {
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            position: relative;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7), 0 0 0 4px #c59b27, 0 0 0 8px #0f2922;
+            background: #fdf6e3;
+            overflow: hidden;
+        }
+        svg#game-board {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .dice-btn {
+            background: linear-gradient(145deg, #d97706, #b45309);
+            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.4), inset 0 2px 0 rgba(255,255,255,0.3);
+            transition: all 0.15s ease;
+        }
+        .dice-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+        .dice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(0.6);
+        }
+        .token-group {
+            cursor: pointer;
+            transition: filter 0.2s ease;
+        }
+        .token-inner {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .token-selectable .token-inner {
+            animation: pulseToken 0.9s infinite alternate;
+            filter: drop-shadow(0 0 6px #facc15);
+        }
+        @keyframes pulseToken {
+            from { transform: scale(1); }
+            to { transform: scale(1.16); }
+        }
+        /* Realistic 3D tumbling dice animation */
+        .dice-btn {
+            perspective: 500px;
+        }
+        .dice-rolling #dice-svg {
+            animation: tumbleDice3D 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+        }
+        .dice-settle #dice-svg {
+            animation: settleDice 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes tumbleDice3D {
+            0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
+            20%  { transform: rotateX(160deg) rotateY(80deg) rotateZ(45deg) scale(1.15); }
+            45%  { transform: rotateX(280deg) rotateY(220deg) rotateZ(-30deg) scale(1.08); }
+            70%  { transform: rotateX(400deg) rotateY(320deg) rotateZ(60deg) scale(1.18); }
+            100% { transform: rotateX(540deg) rotateY(360deg) rotateZ(0deg) scale(1); }
+        }
+        @keyframes settleDice {
+            0%   { transform: scale(1.22) rotate(-10deg); }
+            60%  { transform: scale(0.92) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- Header -->
+    <header class="w-full max-w-[600px] flex items-center justify-between mb-2 px-1">
+        <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-full bg-red-700 border-2 border-amber-400 flex items-center justify-center shadow-lg">
+                <svg viewBox="0 0 100 100" class="w-6 h-6">
+                    <polygon points="50,15 61,48 95,48 67,68 78,100 50,80 22,100 33,68 5,48 39,48" fill="none" stroke="#006233" stroke-width="8"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-black text-amber-400 leading-tight">البارتشي المغربي</h1>
+                <p class="text-[11px] text-slate-300 leading-tight" id="mode-subtitle">قانون مغربي • نرد واحد</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="btn-online-modal" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold border border-emerald-400/40 shadow transition">
+                🌐 أونلاين
+            </button>
+            <button id="btn-settings" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 transition">
+                ⚙️ إعدادات
+            </button>
+        </div>
+    </header>
+
+    <!-- Active Online Room Banner -->
+    <div id="room-banner" class="hidden w-full max-w-[600px] mb-2 px-3 py-2 rounded-xl bg-emerald-900/90 border border-emerald-400/50 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>غرفة: <strong id="room-code-display" class="text-amber-300 tracking-wider text-sm"></strong></span>
+            <span id="room-role-badge" class="px-2 py-0.5 rounded-full bg-slate-900/80 text-emerald-300 font-bold"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="btn-copy-link" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">
+                نسخ الرابط
+            </button>
+            <button id="btn-leave-room" class="px-2 py-1 rounded-lg bg-red-800 hover:bg-red-700 text-white font-bold transition">
+                خروج
+            </button>
+        </div>
+    </div>
+
+    <!-- Turn & Status Bar -->
+    <div class="w-full max-w-[600px] glass-card rounded-2xl p-2.5 mb-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <div id="turn-indicator-color" class="w-8 h-8 rounded-full border-2 border-white shadow-inner bg-red-600 flex items-center justify-center text-sm font-black">★</div>
+            <div>
+                <div class="text-xs text-slate-400">الدور الآن:</div>
+                <div id="turn-player-name" class="text-sm sm:text-base font-black text-white leading-tight">المغرب (الأحمر)</div>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <!-- Status message -->
+            <div id="game-status-msg" class="text-[11px] sm:text-xs font-bold text-amber-300 text-left max-w-[160px] sm:max-w-[220px] leading-snug">
+                ارمِ النرد للبدء! (تحتاج 5 للخروج)
+            </div>
+            <!-- Dice Button -->
+            <button id="btn-roll-dice" class="dice-btn w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-white border-2 border-amber-300/70 shrink-0">
+                <svg id="dice-svg" viewBox="0 0 100 100" class="w-10 h-10 sm:w-11 sm:h-11">
+                    <!-- Dots rendered by JS -->
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Board -->
+    <div class="board-wrapper mb-2">
+        <svg id="game-board" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <!-- Moroccan Flag Pattern for Center Triangle -->
+                <clipPath id="clip-tri-red">
+                    <polygon points="500,500 320,680 680,680"/>
+                </clipPath>
+                <!-- Amazigh Flag Pattern for Center Triangle -->
+                <clipPath id="clip-tri-amazigh">
+                    <polygon points="500,500 320,320 680,320"/>
+                </clipPath>
+                <!-- Green Triangle Clip -->
+                <clipPath id="clip-tri-green">
+                    <polygon points="500,500 680,320 680,680"/>
+                </clipPath>
+                <!-- Yellow Triangle Clip -->
+                <clipPath id="clip-tri-yellow">
+                    <polygon points="500,500 320,320 320,680"/>
+                </clipPath>
+                <!-- Shadows -->
+                <filter id="token-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity="0.55"/>
+                </filter>
+            </defs>
+
+            <!-- Layer 1: Background & Board Base -->
+            <rect x="0" y="0" width="1000" height="1000" fill="#fdf6e3"/>
+
+            <!-- Layer 2: Homes & Track Cells (Generated by JS for precision) -->
+            <g id="board-static-layer"></g>
+
+            <!-- Layer 3: Center Finish Zone with Flags -->
+            <g id="board-center-layer">
+                <!-- Background of center -->
+                <rect x="320" y="320" width="360" height="360" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+
+                <!-- BOTTOM Triangle: MOROCCO (Red with Green Star) -->
+                <g clip-path="url(#clip-tri-red)">
+                    <rect x="320" y="500" width="360" height="180" fill="#c1272d"/>
+                    <!-- Moroccan 5-pointed star centered in the red triangle -->
+                    <polygon points="500,552 511,586 547,586 518,607 529,641 500,620 471,641 482,607 453,586 489,586"
+                             fill="none" stroke="#006233" stroke-width="7" stroke-linejoin="round"/>
+                </g>
+
+                <!-- TOP Triangle: AMAZIGH (Blue/Green/Yellow with Red Yaz) -->
+                <g clip-path="url(#clip-tri-amazigh)">
+                    <rect x="320" y="320" width="360" height="60" fill="#0072c6"/>
+                    <rect x="320" y="380" width="360" height="60" fill="#16a34a"/>
+                    <rect x="320" y="440" width="360" height="60" fill="#facc15"/>
+                    <!-- Red Yaz (ⵣ) centered in the Amazigh triangle -->
+                    <g transform="translate(500, 405) scale(1.15)">
+                        <line x1="0" y1="-34" x2="0" y2="34" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M -26 -24 Q 0 -10 26 -24" fill="none" stroke="#dc2626" stroke-width="8.5" stroke-linecap="round"/>
+                        <path d="M -26 24 Q 0 10 26 24" fill="none" stroke="#dc2626" stroke-width="8.5" stroke-linecap="round"/>
+                    </g>
+                </g>
+
+                <!-- LEFT Triangle: Yellow Player -->
+                <g clip-path="url(#clip-tri-yellow)">
+                    <polygon points="500,500 320,320 320,680" fill="#eab308"/>
+                    <circle cx="385" cy="500" r="24" fill="#fef08a" opacity="0.8"/>
+                </g>
+
+                <!-- RIGHT Triangle: Green Player -->
+                <g clip-path="url(#clip-tri-green)">
+                    <polygon points="500,500 680,320 680,680" fill="#15803d"/>
+                    <circle cx="615" cy="500" r="24" fill="#86efac" opacity="0.8"/>
+                </g>
+
+                <!-- Dividing Diagonals -->
+                <line x1="320" y1="320" x2="680" y2="680" stroke="#0f172a" stroke-width="4"/>
+                <line x1="680" y1="320" x2="320" y2="680" stroke="#0f172a" stroke-width="4"/>
+                <rect x="320" y="320" width="360" height="360" fill="none" stroke="#c59b27" stroke-width="6"/>
+            </g>
+
+            <!-- Layer 4: Tokens Layer -->
+            <g id="board-tokens-layer"></g>
+        </svg>
+    </div>
+
+    <!-- Bottom Quick Controls -->
+    <div class="w-full max-w-[600px] flex items-center justify-between gap-2 text-xs text-slate-300 px-1">
+        <div class="flex items-center gap-2">
+            <span class="px-2 py-1 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 font-bold" id="score-red">المغرب: 0/4</span>
+            <span class="px-2 py-1 rounded-lg bg-sky-950/80 border border-sky-500/40 text-sky-200 font-bold" id="score-blue">الأمازيغ: 0/4</span>
+        </div>
+        <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">
+            🔄 إعادة اللعب
+        </button>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-sm p-5 border border-amber-500/40 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-black text-amber-400">إعدادات اللعبة</h2>
+                <button id="close-settings" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-2">نمط اللعب المحلي:</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-mode="pvp2" class="mode-btn p-2.5 rounded-xl bg-emerald-700 border border-emerald-400 text-xs font-bold">لاعبين (ضد صديق)</button>
+                        <button data-mode="ai2" class="mode-btn p-2.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold">ضد الكمبيوتر</button>
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-700 text-[11px] text-slate-300 space-y-1 leading-relaxed">
+                    <div class="font-bold text-amber-300">📜 القواعد المغربية المطبّقة:</div>
+                    <div>• الخروج من الدار إجباري عند رمي <strong>5</strong>.</div>
+                    <div>• <strong>6</strong> يعطي دور إضافي (12 خانة إذا خرجت كل الأقراص، أو 6).</div>
+                    <div>• <strong>3 ستات متتالية</strong> تُرجع آخر قرص تحرك إلى الدار.</div>
+                    <div>• قرصان من نفس اللون في خانة يكوّنان <strong>سداً</strong> يُفتح إجبارياً بـ 6.</div>
+                    <div>• أكل خصم = <strong>+20 خانة</strong> • الوصول للهدف = <strong>+10 خانات</strong>.</div>
+                </div>
+                <button id="apply-settings" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
+                    تأكيد وبدء اللعب
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Online Modal -->
+    <div id="modal-online" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-sm p-5 border border-emerald-500/40 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-black text-emerald-400">اللعب أونلاين برابط</h2>
+                <button id="close-online" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                أنشئ غرفة جديدة وأرسل الرابط لصديقك ليلعب معك مباشرة في الوقت الفعلي (المغرب ضد الأمازيغ).
+            </p>
+            <button id="btn-create-room" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg transition mb-3">
+                إنشاء غرفة أونلاين جديدة
+            </button>
+            <div class="flex items-center gap-2 my-3">
+                <div class="h-px bg-slate-700 flex-1"></div>
+                <span class="text-[11px] text-slate-400 font-bold">أو انضم برمز غرفة</span>
+                <div class="h-px bg-slate-700 flex-1"></div>
+            </div>
+            <div class="flex gap-2">
+                <input id="input-room-code" type="text" placeholder="أدخل رمز الغرفة..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-emerald-400 text-center font-bold tracking-wider">
+                <button id="btn-join-room" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition">دخول</button>
+            </div>
+            <p id="online-error" class="text-[11px] text-amber-300 mt-3 text-center hidden"></p>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="modal-win" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl w-full max-w-xs p-6 text-center border-2 border-amber-400 shadow-2xl">
+            <div class="text-5xl mb-3">🏆</div>
+            <h2 id="win-title" class="text-2xl font-black text-amber-400 mb-2">مبروك الفوز!</h2>
+            <p id="win-subtitle" class="text-sm text-slate-200 mb-5"></p>
+            <button id="btn-play-again" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
+                لعب جولة جديدة
+            </button>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs & Game Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. FIREBASE SETUP (Safe for Sandbox/iFrame)
+        // ==========================================
+        let db = null;
+        let auth = null;
+        let currentUserId = null;
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'moroccan-parcheesi';
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) return false;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUserId = auth.currentUser?.uid || null;
+                return Boolean(currentUserId && db);
+            } catch (err) {
+                console.warn("Firebase init skipped:", err);
+                return false;
+            }
+        }
+
+        function getRoomDocRef(roomId) {
+            const cleanId = String(roomId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!cleanId) throw new Error("Invalid room ID");
+            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', cleanId);
+        }
+
+        // ==========================================
+        // 2. BOARD GEOMETRY (COMPACT HOMES + WIDE TRACKS)
+        // ==========================================
+        // Board viewBox: 0..1000
+        // Compact Corner Homes: 320 x 320 (instead of 400)
+        // Wide Track Arms: 360px wide! (3 columns of 120px each)
+        // Each lane is 120px wide, so two tokens (radius 22px each) fit cleanly side-by-side!
+        const TRACK_COORDS = []; // 68 main track cells (index 0..67)
+        const SAFE_INDICES = new Set([0, 7, 12, 17, 24, 29, 34, 41, 46, 51, 58, 63]);
+
+        // Helper to build a grid of track cells for each arm
+        // Arm length = 320px, divided into 8 cells => each cell is 40px long x 120px wide
+        // Because each cell is 120px WIDE, 2 tokens sit side-by-side with huge clarity!
+        function buildBoardGeometry() {
+            const S = 320; // home size
+            const W = 120; // column width (3 columns * 120 = 360)
+            const L = 40;  // cell length (8 cells * 40 = 320)
+
+            // We'll define the 68 cells in counter-clockwise Moroccan/Spanish Parcheesi order
+            // Start of Red (Morocco) = index 0 (right column of bottom arm, near center? Standard: exit cell is index 4 from bottom)
+            // For clarity & exact symmetry:
+            // Bottom arm: x in [320, 680], y in [680, 1000]
+            //   - Right col (x=560..680, center 620): going UP from bottom (y=980 -> 700) [8 cells]
+            //   - Middle col (x=440..560, center 500): RED home stretch
+            //   - Left col (x=320..440, center 380): going DOWN to bottom (y=700 -> 980) [8 cells]
+            // Right arm: x in [680, 1000], y in [320, 680]
+            //   - Bottom row (y=560..680, center 620): going RIGHT (x=700 -> 980) [8 cells]
+            //   - Middle row (y=440..560, center 500): GREEN home stretch
+            //   - Top row (y=320..440, center 380): going LEFT (x=980 -> 700) [8 cells]
+            // Top arm: x in [320, 680], y in [0, 320]
+            //   - Right col (x=560..680, center 620): going UP (y=300 -> 20) [8 cells]
+            //   - Middle col (x=440..560, center 500): AMAZIGH home stretch
+            //   - Left col (x=320..440, center 380): going DOWN (y=20 -> 300) [8 cells]
+            // Left arm: x in [0, 320], y in [320, 680]
+            //   - Top row (y=320..440, center 380): going LEFT (x=300 -> 20) [8 cells]
+            //   - Middle row (y=440..560, center 500): YELLOW home stretch
+            //   - Bottom row (y=560..680, center 620): going RIGHT (x=20 -> 300) [8 cells]
+            // Plus 4 transition cells (end of middle columns at the outer border) => total 68 cells!
+
+            const cells = [];
+            // 0..7: Bottom arm right col going UP (x=560, w=120, h=40)
+            for (let i = 0; i < 8; i++) {
+                cells.push({ x: 560, y: 960 - i * L, w: W, h: L, cx: 620, cy: 980 - i * L, horiz: true });
+            }
+            // Wait, to keep index 0 as Morocco Start (5th cell from bottom): let's build in order starting at cell (560, 800)
+            // First create the full ordered loop of 68 coordinates:
+            const loop = [];
+
+            // Bottom arm - Right column (going UP: y=960 -> 680)
+            for (let i = 0; i < 8; i++) loop.push({ x: 560, y: 960 - i * L, w: W, h: L, cx: 620, cy: 980 - i * L, dir: 'v' });
+            // Right arm - Bottom row (going RIGHT: x=680 -> 960)
+            for (let i = 0; i < 8; i++) loop.push({ x: 680 + i * L, y: 560, w: L, h: W, cx: 700 + i * L, cy: 620, dir: 'h' });
+            // Right outer middle (1 cell)
+            loop.push({ x: 960, y: 440, w: L, h: W, cx: 980, cy: 500, dir: 'h' });
+            // Right arm - Top row (going LEFT: x=960 -> 680)
+            for (let i = 0; i < 8; i++) loop.push({ x: 960 - i * L, y: 320, w: L, h: W, cx: 980 - i * L, cy: 380, dir: 'h' });
+            // Top arm - Right column (going UP: y=280 -> 0)
+            for (let i = 0; i < 8; i++) loop.push({ x: 560, y: 280 - i * L, w: W, h: L, cx: 620, cy: 300 - i * L, dir: 'v' });
+            // Top outer middle (1 cell)
+            loop.push({ x: 440, y: 0, w: W, h: L, cx: 500, cy: 20, dir: 'v' });
+            // Top arm - Left column (going DOWN: y=0 -> 280)
+            for (let i = 0; i < 8; i++) loop.push({ x: 320, y: i * L, w: W, h: L, cx: 380, cy: 20 + i * L, dir: 'v' });
+            // Left arm - Top row (going LEFT: x=280 -> 0)
+            for (let i = 0; i < 8; i++) loop.push({ x: 280 - i * L, y: 320, w: L, h: W, cx: 300 - i * L, cy: 380, dir: 'h' });
+            // Left outer middle (1 cell)
+            loop.push({ x: 0, y: 440, w: L, h: W, cx: 20, cy: 500, dir: 'h' });
+            // Left arm - Bottom row (going RIGHT: x=0 -> 280)
+            for (let i = 0; i < 8; i++) loop.push({ x: i * L, y: 560, w: L, h: W, cx: 20 + i * L, cy: 620, dir: 'h' });
+            // Bottom arm - Left column (going DOWN: y=680 -> 960)
+            for (let i = 0; i < 8; i++) loop.push({ x: 320, y: 680 + i * L, w: W, h: L, cx: 380, cy: 700 + i * L, dir: 'v' });
+            // Bottom outer middle (1 cell)
+            loop.push({ x: 440, y: 960, w: W, h: L, cx: 500, cy: 980, dir: 'v' });
+
+            // Shift loop so index 0 is Red's start cell (4th from bottom on right col => loop[3])
+            const shift = 4;
+            for (let i = 0; i < 68; i++) {
+                TRACK_COORDS.push(loop[(i + shift) % 68]);
+            }
+        }
+
+        // Home stretches (7 cells leading into center triangles)
+        const HOME_LANES = {
+            red: [],    // Morocco (bottom middle going UP)
+            blue: [],   // Amazigh (top middle going DOWN)
+            green: [],  // Right middle going LEFT
+            yellow: []  // Left middle going RIGHT
+        };
+        function buildHomeLanes() {
+            const W = 120, L = 40;
+            // Red lane: y = 920 down to 680 (7 cells)
+            for (let i = 0; i < 7; i++) {
+                HOME_LANES.red.push({ x: 440, y: 920 - i * L, w: W, h: L, cx: 500, cy: 940 - i * L, dir: 'v' });
+            }
+            // Blue (Amazigh) lane: y = 40 down to 280 (7 cells)
+            for (let i = 0; i < 7; i++) {
+                HOME_LANES.blue.push({ x: 440, y: 40 + i * L, w: W, h: L, cx: 500, cy: 60 + i * L, dir: 'v' });
+            }
+            // Green lane: x = 920 down to 680 (7 cells)
+            for (let i = 0; i < 7; i++) {
+                HOME_LANES.green.push({ x: 920 - i * L, y: 440, w: L, h: W, cx: 940 - i * L, cy: 500, dir: 'h' });
+            }
+            // Yellow lane: x = 40 up to 280 (7 cells)
+            for (let i = 0; i < 7; i++) {
+                HOME_LANES.yellow.push({ x: 40 + i * L, y: 440, w: L, h: W, cx: 60 + i * L, cy: 500, dir: 'h' });
+            }
+        }
+
+        // Home base positions (4 tokens inside each compact corner)
+        const HOME_SLOTS = {
+            red: [
+                { cx: 785, cy: 785 }, { cx: 895, cy: 785 },
+                { cx: 785, cy: 895 }, { cx: 895, cy: 895 }
+            ],
+            blue: [
+                { cx: 105, cy: 105 }, { cx: 215, cy: 105 },
+                { cx: 105, cy: 215 }, { cx: 215, cy: 215 }
+            ]
+        };
+
+        // Player config
+        // Start indices: red=0, blue=34 (exactly opposite!)
+        // Entry to home lane after completing 63 steps:
+        // Red finishes main track at index 63 (bottom outer middle), then steps 64..70 = home lane, 71 = Goal
+        // Blue finishes main track at index 29 (top outer middle), then steps 64..70 = home lane, 71 = Goal
+        const PLAYERS = {
+            red: {
+                id: 'red',
+                name: 'المغرب (الأحمر)',
+                short: 'المغرب',
+                color: '#c1272d',
+                accent: '#006233',
+                startIndex: 0,
+                homeEntryTrackIndex: 63
+            },
+            blue: {
+                id: 'blue',
+                name: 'الأمازيغ (الأزرق)',
+                short: 'الأمازيغ',
+                color: '#0072c6',
+                accent: '#facc15',
+                startIndex: 34,
+                homeEntryTrackIndex: 29
+            }
+        };
+
+        // ==========================================
+        // 3. RENDER STATIC BOARD
+        // ==========================================
+        function renderStaticBoard() {
+            const layer = document.getElementById('board-static-layer');
+            let svg = '';
+
+            // 1. Compact Corner Homes (320 x 320)
+            // Top-Left: AMAZIGH FLAG (Blue, Green, Yellow + Yaz)
+            svg += `
+                <g>
+                    <rect x="0" y="0" width="320" height="106.7" fill="#0072c6"/>
+                    <rect x="0" y="106.7" width="320" height="106.7" fill="#16a34a"/>
+                    <rect x="0" y="213.4" width="320" height="106.6" fill="#facc15"/>
+                    <g transform="translate(160, 160) scale(1.6)" opacity="0.35">
+                        <line x1="0" y1="-34" x2="0" y2="34" stroke="#dc2626" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M -26 -24 Q 0 -10 26 -24" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                        <path d="M -26 24 Q 0 10 26 24" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+                    </g>
+                    <rect x="0" y="0" width="320" height="320" fill="none" stroke="#0f172a" stroke-width="4"/>
+                    ${HOME_SLOTS.blue.map(s => `<circle cx="${s.cx}" cy="${s.cy}" r="36" fill="rgba(255,255,255,0.88)" stroke="#0f172a" stroke-width="3"/>`).join('')}
+                </g>
+            `;
+
+            // Bottom-Right: MOROCCAN FLAG (Red + Green Star)
+            svg += `
+                <g>
+                    <rect x="680" y="680" width="320" height="320" fill="#c1272d"/>
+                    <polygon points="840,745 860,805 925,805 872,843 892,905 840,867 788,905 808,843 755,805 820,805"
+                             fill="none" stroke="#006233" stroke-width="12" stroke-linejoin="round" opacity="0.5"/>
+                    <rect x="680" y="680" width="320" height="320" fill="none" stroke="#0f172a" stroke-width="4"/>
+                    ${HOME_SLOTS.red.map(s => `<circle cx="${s.cx}" cy="${s.cy}" r="36" fill="rgba(255,255,255,0.88)" stroke="#0f172a" stroke-width="3"/>`).join('')}
+                </g>
+            `;
+
+            // Top-Right: Green Decorative Home (Inactive in 2-player mode)
+            svg += `
+                <g>
+                    <rect x="680" y="0" width="320" height="320" fill="#15803d" stroke="#0f172a" stroke-width="4"/>
+                    <circle cx="840" cy="160" r="85" fill="rgba(255,255,255,0.12)" stroke="#fef08a" stroke-width="3" stroke-dasharray="10,6"/>
+                    <text x="840" y="168" text-anchor="middle" fill="#dcfce7" font-size="22" font-weight="800" opacity="0.7">البارتشي</text>
+                </g>
+            `;
+
+            // Bottom-Left: Yellow Decorative Home (Inactive in 2-player mode)
+            svg += `
+                <g>
+                    <rect x="0" y="680" width="320" height="320" fill="#ca8a04" stroke="#0f172a" stroke-width="4"/>
+                    <circle cx="160" cy="840" r="85" fill="rgba(255,255,255,0.12)" stroke="#ffffff" stroke-width="3" stroke-dasharray="10,6"/>
+                    <text x="160" y="848" text-anchor="middle" fill="#fef9c3" font-size="22" font-weight="800" opacity="0.7">المغربي</text>
+                </g>
+            `;
+
+            // 2. Main Track Cells (68 cells)
+            TRACK_COORDS.forEach((c, idx) => {
+                let fill = '#fdf6e3';
+                if (idx === 0) fill = '#fecaca';      // Red start
+                else if (idx === 34) fill = '#bae6fd'; // Blue start
+                else if (SAFE_INDICES.has(idx)) fill = '#fde68a'; // Safe cell
+
+                svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="${fill}" stroke="#334155" stroke-width="2"/>`;
+                if (SAFE_INDICES.has(idx)) {
+                    svg += `<circle cx="${c.cx}" cy="${c.cy}" r="10" fill="#b45309" opacity="0.45"/>`;
+                }
+            });
+
+            // 3. Home Lanes
+            HOME_LANES.red.forEach(c => {
+                svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>`;
+            });
+            HOME_LANES.blue.forEach(c => {
+                svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#0284c7" stroke="#0c4a6e" stroke-width="2"/>`;
+            });
+            HOME_LANES.green.forEach(c => {
+                svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#16a34a" stroke="#14532d" stroke-width="2"/>`;
+            });
+            HOME_LANES.yellow.forEach(c => {
+                svg += `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#eab308" stroke="#713f12" stroke-width="2"/>`;
+            });
+
+            layer.innerHTML = svg;
+        }
+
+        // ==========================================
+        // 4. GAME STATE & LOGIC
+        // ==========================================
+        // pos: -1 = in home, 0..63 = steps from start, 64..70 = home lane, 71 = finished
+        let state = {
+            turn: 'red',
+            dice: null,
+            phase: 'roll', // 'roll' | 'move' | 'gameover'
+            consecutiveSixes: 0,
+            lastMoved: { red: null, blue: null },
+            bonusSteps: 0, // +20 capture or +10 finish
+            tokens: {
+                red: [-1, -1, -1, -1],
+                blue: [-1, -1, -1, -1]
+            },
+            mode: 'pvp2', // 'pvp2' | 'ai2' | 'online'
+            statusMsg: 'ارمِ النرد للبدء! (تحتاج 5 للخروج)',
+            winner: null
+        };
+
+        // Online state
+        let activeRoomId = null;
+        let myRole = null; // 'red' (host) | 'blue' (guest)
+        let unsubRoom = null;
+        let isApplyingRemote = false;
+
+        function getAbsIndex(player, pos) {
+            if (pos < 0 || pos >= 64) return null;
+            return (PLAYERS[player].startIndex + pos) % 68;
+        }
+
+        function allOut(player) {
+            return state.tokens[player].every(p => p !== -1);
+        }
+
+        function countAtCell(absIdx) {
+            const list = [];
+            ['red', 'blue'].forEach(pl => {
+                state.tokens[pl].forEach((pos, i) => {
+                    if (pos >= 0 && pos < 64 && getAbsIndex(pl, pos) === absIdx) {
+                        list.push({ player: pl, index: i });
+                    }
+                });
+            });
+            return list;
+        }
+
+        function isBarrier(absIdx) {
+            const occupants = countAtCell(absIdx);
+            return occupants.length === 2 && occupants[0].player === occupants[1].player;
+        }
+
+        function getEffectiveSteps(player, rawDice) {
+            if (state.bonusSteps > 0) return state.bonusSteps;
+            if (rawDice === 6) return allOut(player) ? 12 : 6;
+            return rawDice;
+        }
+
+        function getLegalMoves(player, diceVal) {
+            const moves = [];
+            const steps = getEffectiveSteps(player, diceVal);
+            const tokens = state.tokens[player];
+
+            // Rule: Mandatory exit on 5 if any token is at home and start isn't blocked by own barrier
+            if (state.bonusSteps === 0 && diceVal === 5) {
+                const homeIdx = tokens.findIndex(p => p === -1);
+                if (homeIdx !== -1) {
+                    const startAbs = PLAYERS[player].startIndex;
+                    const occ = countAtCell(startAbs);
+                    const ownCount = occ.filter(o => o.player === player).length;
+                    if (ownCount < 2) {
+                        return [{ tokenIndex: homeIdx, targetPos: 0, type: 'exit' }];
+                    }
+                }
+            }
+
+            // Normal moves
+            tokens.forEach((pos, idx) => {
+                if (pos === -1 || pos === 71) return;
+                const targetPos = pos + steps;
+                if (targetPos > 71) return;
+
+                // Check barrier along the path
+                let blocked = false;
+                for (let s = 1; s <= steps; s++) {
+                    const checkPos = pos + s;
+                    if (checkPos < 64) {
+                        const abs = getAbsIndex(player, checkPos);
+                        if (isBarrier(abs)) {
+                            blocked = true;
+                            break;
+                        }
+                    }
+                }
+                if (blocked) return;
+
+                // Target cell capacity (max 2 tokens of same color on main track)
+                if (targetPos < 64) {
+                    const tAbs = getAbsIndex(player, targetPos);
+                    const occ = countAtCell(tAbs);
+                    const own = occ.filter(o => o.player === player).length;
+                    if (own >= 2) return;
+                }
+
+                moves.push({ tokenIndex: idx, targetPos, type: targetPos === 71 ? 'finish' : 'move' });
+            });
+
+            return moves;
+        }
+
+        // ==========================================
+        // 5. RENDER TOKENS (WITH MOROCCAN STAR & AMAZIGH YAZ)
+        // ==========================================
+        function getTokenCoords(player, pos, stackOffset = 0, stackDir = 'v') {
+            let x = 0, y = 0;
+            if (pos === -1) return null; // handled separately
+            if (pos === 71) {
+                // Inside winner triangle
+                return player === 'red' ? { cx: 500, cy: 615 } : { cx: 500, cy: 385 };
+            }
+            if (pos >= 64) {
+                const cell = HOME_LANES[player][pos - 64];
+                return { cx: cell.cx + (stackOffset * 26), cy: cell.cy };
+            }
+            const abs = getAbsIndex(player, pos);
+            const cell = TRACK_COORDS[abs];
+            // Offset two tokens side-by-side cleanly along the WIDE dimension (120px)
+            if (cell.dir === 'v') {
+                // Wide horizontally
+                return { cx: cell.cx + (stackOffset * 28), cy: cell.cy };
+            } else {
+                // Wide vertically
+                return { cx: cell.cx, cy: cell.cy + (stackOffset * 28) };
+            }
+        }
+
+        function createTokenSVG(player, cx, cy, isSelectable, idx) {
+            const cls = `token-group ${isSelectable ? 'token-selectable' : ''}`;
+            const r = 22;
+            let innerIcon = '';
+
+            if (player === 'red') {
+                // Moroccan 5-pointed Green Star inside Red token
+                innerIcon = `
+                    <polygon points="0,-13 3.8,-4.2 13,-4.2 5.4,1.9 8.1,10.8 0,5.4 -8.1,10.8 -5.4,1.9 -13,-4.2 -3.8,-4.2"
+                             fill="none" stroke="#22c55e" stroke-width="2.8" stroke-linejoin="round"/>
+                `;
+            } else {
+                // Amazigh Yaz (ⵣ) inside Blue token with Yellow ring
+                innerIcon = `
+                    <g transform="scale(0.35)">
+                        <line x1="0" y1="-36" x2="0" y2="36" stroke="#facc15" stroke-width="11" stroke-linecap="round"/>
+                        <path d="M -28 -25 Q 0 -10 28 -25" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M -28 25 Q 0 10 28 25" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round"/>
+                    </g>
+                `;
+            }
+
+            const mainFill = player === 'red' ? '#c1272d' : '#0072c6';
+            const ringStroke = isSelectable ? '#facc15' : '#ffffff';
+
+            return `
+                <g class="${cls}" data-player="${player}" data-index="${idx}" transform="translate(${cx}, ${cy})" filter="url(#token-shadow)">
+                    <g class="token-inner">
+                        <circle cx="0" cy="0" r="${r}" fill="${mainFill}" stroke="${ringStroke}" stroke-width="${isSelectable ? 4.5 : 3.5}"/>
+                        <circle cx="0" cy="0" r="${r - 4.5}" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+                        ${innerIcon}
+                    </g>
+                </g>
+            `;
+        }
+
+        function renderTokens() {
+            const layer = document.getElementById('board-tokens-layer');
+            if (!layer) return;
+            const legal = (state.phase === 'move' && (!isOnlineLocked())) ? getLegalMoves(state.turn, state.dice) : [];
+            const legalSet = new Set(legal.map(m => `${state.turn}-${m.tokenIndex}`));
+
+            // Group tokens by cell to offset pairs clearly
+            const cellGroups = {};
+            const laneGroups = {};
+
+            ['red', 'blue'].forEach(pl => {
+                state.tokens[pl].forEach((pos, idx) => {
+                    if (pos >= 0 && pos < 64) {
+                        const abs = getAbsIndex(pl, pos);
+                        if (abs !== null && TRACK_COORDS[abs]) {
+                            if (!cellGroups[abs]) cellGroups[abs] = [];
+                            cellGroups[abs].push({ player: pl, idx, pos });
+                        }
+                    } else if (pos >= 64 && pos < 71) {
+                        const key = `${pl}-${pos}`;
+                        if (!laneGroups[key]) laneGroups[key] = [];
+                        laneGroups[key].push({ player: pl, idx, pos });
+                    }
+                });
+            });
+
+            let html = '';
+
+            // Render home tokens & finished tokens
+            ['red', 'blue'].forEach(pl => {
+                state.tokens[pl].forEach((pos, idx) => {
+                    if (pos === -1) {
+                        const slot = HOME_SLOTS[pl][idx];
+                        html += createTokenSVG(pl, slot.cx, slot.cy, legalSet.has(`${pl}-${idx}`), idx);
+                    } else if (pos === 71) {
+                        const pt = getTokenCoords(pl, pos, 0);
+                        const offset = (idx - 1.5) * 18;
+                        html += createTokenSVG(pl, pt.cx + offset, pt.cy, false, idx);
+                    }
+                });
+            });
+
+            // Render main track tokens with clear side-by-side stacking!
+            Object.values(cellGroups).forEach(group => {
+                group.forEach((item, i) => {
+                    const stackOffset = group.length >= 2 ? (i === 0 ? -1 : 1) : 0;
+                    const pt = getTokenCoords(item.player, item.pos, stackOffset);
+                    if (pt) {
+                        html += createTokenSVG(item.player, pt.cx, pt.cy, legalSet.has(`${item.player}-${item.idx}`), item.idx);
+                    }
+                });
+            });
+
+            // Render home lane tokens with side-by-side stacking if 2 occupy the same lane cell
+            Object.values(laneGroups).forEach(group => {
+                group.forEach((item, i) => {
+                    const stackOffset = group.length >= 2 ? (i === 0 ? -1 : 1) : 0;
+                    const pt = getTokenCoords(item.player, item.pos, stackOffset);
+                    if (pt) {
+                        html += createTokenSVG(item.player, pt.cx, pt.cy, legalSet.has(`${item.player}-${item.idx}`), item.idx);
+                    }
+                });
+            });
+
+            layer.innerHTML = html;
+
+            // Attach click listeners (also works on touch devices)
+            layer.querySelectorAll('.token-selectable').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const pl = el.getAttribute('data-player');
+                    const idx = Number(el.getAttribute('data-index'));
+                    handleTokenClick(pl, idx);
+                });
+            });
+        }
+
+        // ==========================================
+        // 6. DICE SVG & UI UPDATES
+        // ==========================================
+        function renderDice(val) {
+            const svg = document.getElementById('dice-svg');
+            const dots = {
+                1: [[50,50]],
+                2: [[28,28],[72,72]],
+                3: [[28,28],[50,50],[72,72]],
+                4: [[28,28],[72,28],[28,72],[72,72]],
+                5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+                6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+            };
+            const pts = dots[val] || dots[5];
+            svg.innerHTML = `
+                <rect x="6" y="6" width="88" height="88" rx="18" fill="#fef3c7" stroke="#92400e" stroke-width="5"/>
+                ${pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="8.5" fill="#78350f"/>`).join('')}
+            `;
+        }
+
+        function isOnlineLocked() {
+            return state.mode === 'online' && myRole !== state.turn;
+        }
+
+        function updateUI() {
+            const pl = PLAYERS[state.turn];
+            const ind = document.getElementById('turn-indicator-color');
+            ind.style.backgroundColor = pl.color;
+            ind.textContent = state.turn === 'red' ? '★' : 'ⵣ';
+            document.getElementById('turn-player-name').textContent = pl.name;
+            document.getElementById('game-status-msg').textContent = state.statusMsg;
+
+            const rollBtn = document.getElementById('btn-roll-dice');
+            rollBtn.disabled = state.phase !== 'roll' || state.winner || isOnlineLocked() || (state.mode === 'ai2' && state.turn === 'blue');
+
+            renderDice(state.dice || 5);
+            renderTokens();
+
+            const redDone = state.tokens.red.filter(p => p === 71).length;
+            const blueDone = state.tokens.blue.filter(p => p === 71).length;
+            document.getElementById('score-red').textContent = `المغرب: ${redDone}/4`;
+            document.getElementById('score-blue').textContent = `الأمازيغ: ${blueDone}/4`;
+
+            if (state.winner) {
+                document.getElementById('win-title').textContent = `🏆 مبروك لـ ${PLAYERS[state.winner].short}!`;
+                document.getElementById('win-subtitle').textContent = `فاز ${PLAYERS[state.winner].name} بالمباراة!`;
+                document.getElementById('modal-win').classList.remove('hidden');
+            } else {
+                document.getElementById('modal-win').classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 7. TURN ACTIONS
+        // ==========================================
+        async function rollDice() {
+            if (state.phase !== 'roll' || state.winner || isOnlineLocked()) return;
+            const rollBtn = document.getElementById('btn-roll-dice');
+            rollBtn.disabled = true;
+            rollBtn.classList.remove('dice-settle');
+            rollBtn.classList.add('dice-rolling');
+
+            // Rapidly cycle random faces during the 3D tumble for a realistic effect
+            const tumbleInterval = setInterval(() => {
+                renderDice(Math.floor(Math.random() * 6) + 1);
+            }, 85);
+
+            setTimeout(async () => {
+                clearInterval(tumbleInterval);
+                rollBtn.classList.remove('dice-rolling');
+                rollBtn.classList.add('dice-settle');
+
+                const val = Math.floor(Math.random() * 6) + 1;
+                state.dice = val;
+                state.bonusSteps = 0;
+
+                // Track consecutive 6s
+                if (val === 6) {
+                    state.consecutiveSixes += 1;
+                    if (state.consecutiveSixes === 3) {
+                        const last = state.lastMoved[state.turn];
+                        if (last !== null && state.tokens[state.turn][last] < 64) {
+                            state.tokens[state.turn][last] = -1;
+                            state.statusMsg = '3 ستات متتالية! عاد آخر قرص للدار.';
+                        } else {
+                            state.statusMsg = '3 ستات متتالية! ضاع الدور.';
+                        }
+                        state.consecutiveSixes = 0;
+                        switchTurn();
+                        updateUI();
+                        await syncRoomState();
+                        return;
+                    }
+                } else {
+                    state.consecutiveSixes = 0;
+                }
+
+                const moves = getLegalMoves(state.turn, val);
+                if (moves.length === 0) {
+                    state.statusMsg = `حصلت على ${val} ولا توجد حركة متاحة.`;
+                    if (val === 6) {
+                        state.statusMsg += ' لديك دور إضافي!';
+                        state.phase = 'roll';
+                    } else {
+                        switchTurn();
+                    }
+                } else if (moves.length === 1 && moves[0].type === 'exit') {
+                    // Auto-exit token immediately on rolling 5 (Moroccan rule: mandatory exit)
+                    state.statusMsg = `حصلت على 5! خرج قرص ${PLAYERS[state.turn].short} إلى الشريط.`;
+                    executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos);
+                    return;
+                } else if (moves.length === 1 && state.mode === 'ai2' && state.turn === 'blue') {
+                    executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos);
+                    return;
+                } else {
+                    state.phase = 'move';
+                    state.statusMsg = `حصلت على ${val}! اختر قرصاً للتحرك.`;
+                    if (state.mode === 'ai2' && state.turn === 'blue') {
+                        setTimeout(() => {
+                            const pick = moves[0];
+                            executeMove('blue', pick.tokenIndex, pick.targetPos);
+                        }, 600);
+                    }
+                }
+
+                updateUI();
+                await syncRoomState();
+            }, 680);
+        }
+
+        function handleTokenClick(player, tokenIndex) {
+            if (state.phase !== 'move' || player !== state.turn || isOnlineLocked()) return;
+            const moves = getLegalMoves(player, state.dice);
+            const chosen = moves.find(m => m.tokenIndex === tokenIndex);
+            if (!chosen) return;
+            executeMove(player, chosen.tokenIndex, chosen.targetPos);
+        }
+
+        async function executeMove(player, tokenIndex, targetPos) {
+            state.tokens[player][tokenIndex] = targetPos;
+            state.lastMoved[player] = tokenIndex;
+
+            let gotBonus = false;
+
+            // Check capture on main track
+            if (targetPos >= 0 && targetPos < 64) {
+                const abs = getAbsIndex(player, targetPos);
+                if (!SAFE_INDICES.has(abs)) {
+                    const opp = player === 'red' ? 'blue' : 'red';
+                    state.tokens[opp].forEach((opPos, opIdx) => {
+                        if (opPos >= 0 && opPos < 64 && getAbsIndex(opp, opPos) === abs) {
+                            state.tokens[opp][opIdx] = -1;
+                            state.bonusSteps = 20;
+                            gotBonus = true;
+                            state.statusMsg = `أكلت قرص الخصم! مكافأة +20 خانة.`;
+                        }
+                    });
+                }
+            }
+
+            // Check goal finish
+            if (targetPos === 71) {
+                if (state.tokens[player].every(p => p === 71)) {
+                    state.winner = player;
+                    state.phase = 'gameover';
+                    updateUI();
+                    await syncRoomState();
+                    return;
+                }
+                state.bonusSteps = 10;
+                gotBonus = true;
+                state.statusMsg = `وصل القرص للهدف! مكافأة +10 خانات.`;
+            }
+
+            if (gotBonus) {
+                const bonusMoves = getLegalMoves(player, 1);
+                if (bonusMoves.length > 0) {
+                    state.phase = 'move';
+                    updateUI();
+                    await syncRoomState();
+                    return;
+                } else {
+                    state.bonusSteps = 0;
+                }
+            }
+
+            // Extra turn on 6
+            if (state.dice === 6) {
+                state.phase = 'roll';
+                state.statusMsg = `حصلت على 6! دور إضافي لك.`;
+                if (state.mode === 'ai2' && state.turn === 'blue') {
+                    setTimeout(rollDice, 700);
+                }
+            } else {
+                switchTurn();
+            }
+
+            updateUI();
+            await syncRoomState();
+        }
+
+        function switchTurn() {
+            state.turn = state.turn === 'red' ? 'blue' : 'red';
+            state.phase = 'roll';
+            state.dice = null;
+            state.consecutiveSixes = 0;
+            state.bonusSteps = 0;
+            if (!state.statusMsg.includes('دور')) {
+                state.statusMsg = `دور ${PLAYERS[state.turn].short} — ارمِ النرد!`;
+            }
+            if (state.mode === 'ai2' && state.turn === 'blue') {
+                setTimeout(rollDice, 700);
+            }
+        }
+
+        // ==========================================
+        // 8. ONLINE ROOM SYNC (Safe against Sandbox replaceState errors)
+        // ==========================================
+        async function syncRoomState() {
+            if (state.mode !== 'online' || !activeRoomId || !db || isApplyingRemote) return;
+            try {
+                await setDoc(getRoomDocRef(activeRoomId), {
+                    state: JSON.stringify(state),
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.error("Sync error:", e);
+            }
+        }
+
+        async function createOnlineRoom() {
+            const errEl = document.getElementById('online-error');
+            errEl.classList.add('hidden');
+            const ok = await initFirebase();
+            if (!ok) {
+                errEl.textContent = 'خدمة الأونلاين غير متوفرة حالياً في هذه المعاينة.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            try {
+                const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                state.mode = 'online';
+                state.turn = 'red';
+                state.phase = 'roll';
+                state.dice = null;
+                state.winner = null;
+                state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
+                state.statusMsg = 'تم إنشاء الغرفة! أرسل الرابط لصديقك.';
+
+                await setDoc(getRoomDocRef(code), {
+                    host: currentUserId,
+                    state: JSON.stringify(state),
+                    updatedAt: Date.now()
+                });
+
+                activeRoomId = code;
+                myRole = 'red';
+                listenToRoom(code);
+
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', code);
+                    window.history.replaceState({}, '', url);
+                } catch (_) {
+                    // Ignore sandboxed iframe history errors safely
+                }
+
+                showRoomBanner(code);
+                document.getElementById('modal-online').classList.add('hidden');
+                updateUI();
+            } catch (e) {
+                console.error("Create room error:", e);
+                if (e && e.code === 'permission-denied') {
+                    errEl.textContent = 'ليست لديك صلاحية لإنشاء غرفة في هذا المسار (قواعد Firebase تمنع الكتابة حالياً).';
+                } else {
+                    errEl.textContent = 'فشل إنشاء الغرفة بسبب مشكلة في الاتصال.';
+                }
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function joinOnlineRoom(codeInput) {
+            const errEl = document.getElementById('online-error');
+            errEl.classList.add('hidden');
+            const code = String(codeInput || '').trim().toUpperCase();
+            if (!code) {
+                errEl.textContent = 'يرجى إدخال رمز الغرفة.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            const ok = await initFirebase();
+            if (!ok) {
+                errEl.textContent = 'خدمة الأونلاين غير متوفرة حالياً في هذه المعاينة.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            try {
+                const snap = await getDoc(getRoomDocRef(code));
+                if (!snap.exists()) {
+                    errEl.textContent = 'الغرفة غير موجودة. تأكد من الرمز.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                activeRoomId = code;
+                myRole = 'blue';
+                state.mode = 'online';
+                listenToRoom(code);
+                showRoomBanner(code);
+                document.getElementById('modal-online').classList.add('hidden');
+            } catch (e) {
+                console.error("Join room error:", e);
+                errEl.textContent = 'تعذر الانضمام للغرفة.';
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        function listenToRoom(code) {
+            if (unsubRoom) unsubRoom();
+            unsubRoom = onSnapshot(getRoomDocRef(code), (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+                if (!data.state) return;
+                isApplyingRemote = true;
+                try {
+                    const remoteState = JSON.parse(data.state);
+                    state = { ...remoteState, mode: 'online' };
+                    updateUI();
+                } catch (e) {
+                    console.error("Parse state error:", e);
+                } finally {
+                    isApplyingRemote = false;
+                }
+            }, (err) => {
+                console.error("Snapshot error:", err);
+            });
+        }
+
+        function showRoomBanner(code) {
+            document.getElementById('room-banner').classList.remove('hidden');
+            document.getElementById('room-code-display').textContent = code;
+            document.getElementById('room-role-badge').textContent = myRole === 'red' ? 'أنت: المغرب' : 'أنت: الأمازيغ';
+            document.getElementById('mode-subtitle').textContent = 'لعب أونلاين مباشر';
+        }
+
+        // ==========================================
+        // 9. EVENT LISTENERS & INIT
+        // ==========================================
+        document.getElementById('btn-roll-dice').addEventListener('click', rollDice);
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            state.tokens = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1] };
+            state.turn = 'red';
+            state.dice = null;
+            state.phase = 'roll';
+            state.winner = null;
+            state.bonusSteps = 0;
+            state.consecutiveSixes = 0;
+            state.statusMsg = 'جولة جديدة! ارمِ النرد.';
+            updateUI();
+            syncRoomState();
+        });
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            document.getElementById('btn-reset').click();
+        });
+
+        // Settings modal
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            document.getElementById('modal-settings').classList.remove('hidden');
+        });
+        document.getElementById('close-settings').addEventListener('click', () => {
+            document.getElementById('modal-settings').classList.add('hidden');
+        });
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('bg-emerald-700', 'border-emerald-400'));
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.add('bg-slate-800', 'border-slate-600'));
+                btn.classList.add('bg-emerald-700', 'border-emerald-400');
+                btn.classList.remove('bg-slate-800', 'border-slate-600');
+                state.mode = btn.getAttribute('data-mode');
+            });
+        });
+        document.getElementById('apply-settings').addEventListener('click', () => {
+            document.getElementById('modal-settings').classList.add('hidden');
+            document.getElementById('btn-reset').click();
+        });
+
+        // Online modal
+        document.getElementById('btn-online-modal').addEventListener('click', () => {
+            document.getElementById('modal-online').classList.remove('hidden');
+        });
+        document.getElementById('close-online').addEventListener('click', () => {
+            document.getElementById('modal-online').classList.add('hidden');
+        });
+        document.getElementById('btn-create-room').addEventListener('click', createOnlineRoom);
+        document.getElementById('btn-join-room').addEventListener('click', () => {
+            joinOnlineRoom(document.getElementById('input-room-code').value);
+        });
+        document.getElementById('btn-copy-link').addEventListener('click', () => {
+            const url = `${window.location.origin}${window.location.pathname}?room=${activeRoomId}`;
+            const temp = document.createElement('input');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            const btn = document.getElementById('btn-copy-link');
+            btn.textContent = 'تم النسخ!';
+            setTimeout(() => btn.textContent = 'نسخ الرابط', 1500);
+        });
+        document.getElementById('btn-leave-room').addEventListener('click', () => {
+            if (unsubRoom) unsubRoom();
+            activeRoomId = null;
+            myRole = null;
+            state.mode = 'pvp2';
+            document.getElementById('room-banner').classList.add('hidden');
+            document.getElementById('mode-subtitle').textContent = 'قانون مغربي • نرد واحد';
+            updateUI();
+        });
+
+        // Boot
+        buildBoardGeometry();
+        buildHomeLanes();
+        renderStaticBoard();
+        updateUI();
+
+        // Auto-join online room if ?room=CODE is present in the URL
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomFromUrl = urlParams.get('room');
+            if (roomFromUrl) {
+                joinOnlineRoom(roomFromUrl);
+            }
+        } catch (e) {
+            console.warn("URL room param check skipped:", e);
+        }
+    </script>
+</body>
+</html>
+
+```
