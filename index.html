@@ -402,6 +402,9 @@
             const historyStack = [];
             const winnersOrder = [];
             let continueAfterWin = false;
+
+            function playRealisticDiceSound() {
+                if (!soundEnabled) return;
                 try {
                     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -694,18 +697,6 @@
                 ];
                 const off = gridOffsets[indexInCell % gridOffsets.length];
                 return { x: cx + off.dx, y: cy + off.dy, r: 15.5 };
-            }
-                }
-
-                // 3 أقراص أو أكثر: شبكة متوازنة داخل المربع
-                const gridOffsets = [
-                    { dx: -14, dy: -8 },
-                    { dx:  14, dy: -8 },
-                    { dx: -14, dy:  9 },
-                    { dx:  14, dy:  9 }
-                ];
-                const off = gridOffsets[indexInCell % gridOffsets.length];
-                return { x: cx + off.dx, y: cy + off.dy, r: 11 };
             }
 
             function renderToken3D(pid, tIdx, cx, cy, r, movable) {
@@ -1066,7 +1057,31 @@
                 e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
             });
             document.getElementById('btn-undo').addEventListener('click', undoLastAction);
-// ... existing code ... -->
+            document.getElementById('btn-mode-toggle').addEventListener('click', () => {
+                state.mode = state.mode === 'ai' ? 'pvp' : 'ai';
+                const btn = document.getElementById('btn-mode-toggle');
+                const sub = document.getElementById('mode-subtitle');
+                if (state.mode === 'ai') {
+                    btn.textContent = '👥 لاعبين محلياً';
+                    sub.textContent = `ضد الهاتف • ${state.playerCount} لاعبين • قانون مغربي`;
+                    showToast('تم تفعيل اللعب ضد الهاتف');
+                    maybeTriggerAI();
+                } else {
+                    btn.textContent = '🤖 ضد الهاتف';
+                    sub.textContent = `لعب محلي • ${state.playerCount} لاعبين • قانون مغربي`;
+                    showToast('تم تفعيل اللعب المحلي');
+                }
+                updateUI();
+            });
+            document.getElementById('btn-open-online').addEventListener('click', () => {
+                showToast('الوضع الأونلاين قيد التطوير — يمكنك اللعب محلياً أو ضد الهاتف الآن');
+            });
+            document.getElementById('btn-rules').addEventListener('click', () => {
+                document.getElementById('modal-rules').classList.remove('hidden');
+            });
+            document.getElementById('close-rules').addEventListener('click', () => {
+                document.getElementById('modal-rules').classList.add('hidden');
+            });
             document.getElementById('btn-reset').addEventListener('click', resetGame);
             document.getElementById('btn-win-continue').addEventListener('click', () => {
                 continueAfterWin = true;
@@ -1078,6 +1093,16 @@
                 document.getElementById('modal-win').classList.add('hidden');
                 resetGame();
             });
-// ... existing code ... -->
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+
+            renderStaticBoard();
+            updateUI();
+        })();
+    </script>
+</body>
+</html>
 
 ```
