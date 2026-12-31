@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>البارتشي المغربي - Moroccan Parcheesi</title>
+    <title>البارتشي المغربي - HafidPartchi</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="Hafidpartchi_logo.svg" />
+    <link rel="apple-touch-icon" href="Hafidpartchi_logo.svg" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,24 +52,71 @@
             border-color: #facc15;
             background: rgba(2, 6, 23, 0.95);
         }
+
+        /* إطار خشبي عريض ومنقوش للبارتشي */
+        .board-wood-frame {
+            width: 100%;
+            max-width: 636px;
+            padding: 18px;
+            border-radius: 26px;
+            background-color: #5c2d0e;
+            background-image:
+                repeating-linear-gradient(
+                    45deg,
+                    rgba(217, 155, 67, 0.18) 0px,
+                    rgba(217, 155, 67, 0.18) 3px,
+                    transparent 3px,
+                    transparent 12px
+                ),
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(217, 155, 67, 0.18) 0px,
+                    rgba(217, 155, 67, 0.18) 3px,
+                    transparent 3px,
+                    transparent 12px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(35, 14, 4, 0.28) 0px,
+                    rgba(35, 14, 4, 0.28) 2px,
+                    rgba(120, 62, 22, 0.22) 6px,
+                    rgba(62, 28, 10, 0.32) 14px
+                ),
+                linear-gradient(145deg, #8b4513 0%, #4e2309 45%, #713510 75%, #3b1905 100%);
+            border: 4px solid #b45309;
+            box-shadow:
+                0 26px 65px rgba(0, 0, 0, 0.8),
+                0 0 0 2px #f59e0b,
+                inset 0 2px 6px rgba(254, 243, 199, 0.35),
+                inset 0 -3px 8px rgba(0, 0, 0, 0.65);
+            position: relative;
+        }
+        .board-wood-frame::before {
+            content: "";
+            position: absolute;
+            inset: 6px;
+            border-radius: 20px;
+            border: 2px dashed rgba(251, 191, 36, 0.55);
+            pointer-events: none;
+        }
+
         .board-wrapper {
             width: 100%;
-            max-width: 600px;
             aspect-ratio: 1 / 1;
             position: relative;
-            border-radius: 20px;
+            border-radius: 14px;
             overflow: hidden;
-            border: 6px solid #f59e0b;
-            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72), 0 0 0 2px #78350f, inset 0 0 0 3px #1e293b;
+            border: 3px solid #2d1204;
+            box-shadow: 0 0 0 2px #d97706, inset 0 0 0 2px #1e293b;
             background: #fef9c3;
         }
         .home-dice-overlay {
             position: absolute;
             z-index: 20;
-            width: 58px;
-            height: 58px;
+            width: 60px;
+            height: 60px;
             transform: translate(-50%, -50%);
-            border-radius: 14px;
+            border-radius: 15px;
             background: #ffffff;
             border: 3px solid #1e293b;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
@@ -75,15 +128,15 @@
             transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
         }
         .home-dice-overlay.home-dice-active {
-            box-shadow: 0 0 0 3px #facc15, 0 8px 22px rgba(0, 0, 0, 0.65);
+            box-shadow: 0 0 0 4px #facc15, 0 8px 22px rgba(0, 0, 0, 0.65);
         }
         .home-dice-overlay:active:not(:disabled) { transform: translate(-50%, -50%) scale(0.92); }
         .home-dice-overlay:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.25); }
-        /* مواقع النرد متمركزة في وسط المنازل الجديدة (H=220 من 680 أي 16.18% و 83.82%) */
-        .home-dice-red    { left: 83.82%; top: 83.82%; }
-        .home-dice-green  { left: 83.82%; top: 16.18%; }
-        .home-dice-blue   { left: 16.18%; top: 16.18%; }
-        .home-dice-yellow { left: 16.18%; top: 83.82%; }
+        /* مواقع النرد متمركزة في وسط المنازل (H=250 من 680 أي 18.38% و 81.62%) */
+        .home-dice-red    { left: 81.62%; top: 81.62%; }
+        .home-dice-green  { left: 81.62%; top: 18.38%; }
+        .home-dice-blue   { left: 18.38%; top: 18.38%; }
+        .home-dice-yellow { left: 18.38%; top: 81.62%; }
         @keyframes diceTumble {
             0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1); }
             25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg) scale(1.12); }
@@ -99,8 +152,8 @@
         .dice-rolling svg { animation: diceTumble 0.68s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
         .dice-settle svg { animation: diceSettle 0.28s ease-out; }
         @keyframes tokenPulse {
-            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px #facc15); }
-            50%      { transform: scale(1.14); filter: drop-shadow(0 0 8px #fde047); }
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px #facc15); }
+            50%      { transform: scale(1.14); filter: drop-shadow(0 0 9px #fde047); }
         }
         .token-movable .token-inner {
             animation: tokenPulse 0.9s infinite ease-in-out;
@@ -109,15 +162,11 @@
     </style>
 </head>
 <body>
-    <header class="w-full max-w-[600px] flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+    <header class="w-full max-w-[636px] flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
         <div class="flex items-center gap-2">
-            <div class="w-10 h-10 rounded-xl bg-[#c1272d] border-2 border-emerald-500 flex items-center justify-center shadow-lg">
-                <svg viewBox="0 0 100 100" class="w-7 h-7">
-                    <polygon points="50,15 61,40 88,40 66,56 74,82 50,66 26,82 34,56 12,40 39,40" fill="none" stroke="#006233" stroke-width="8" stroke-linejoin="round"/>
-                </svg>
-            </div>
+            <img src="Hafidpartchi_logo.svg" alt="HafidPartchi" class="w-10 h-10 rounded-xl shadow-lg border border-amber-400/50 bg-slate-900" />
             <div>
-                <h1 class="text-base sm:text-lg font-black text-amber-300 leading-tight">البارتشي المغربي</h1>
+                <h1 class="text-base sm:text-lg font-black text-amber-300 leading-tight">HafidPartchi</h1>
                 <p id="mode-subtitle" class="text-[11px] text-slate-400 font-bold">لعب محلي • 2 لاعبين • قانون مغربي</p>
             </div>
         </div>
@@ -136,7 +185,7 @@
         </div>
     </header>
 
-    <div id="turn-bar" class="w-full max-w-[600px] glass-card rounded-2xl px-3 py-2 mb-2 flex items-center justify-between gap-2">
+    <div id="turn-bar" class="w-full max-w-[636px] glass-card rounded-2xl px-3 py-2 mb-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 shrink-0">
             <div id="turn-indicator-color" class="w-7 h-7 rounded-full border-2 border-white shadow-inner bg-red-600 flex items-center justify-center text-xs font-black">★</div>
             <div class="text-xs text-slate-300">الدور: <strong id="turn-player-name" class="text-white">لاعب 1</strong></div>
@@ -147,7 +196,7 @@
     </div>
 
     <!-- Top Docks Row (Green & Blue in RTL) -->
-    <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+    <div class="w-full max-w-[636px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <div id="dock-green" class="player-dock hidden rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
                 <div class="w-8 h-8 rounded-full bg-[#16a34a] border-2 border-amber-200 flex items-center justify-center text-xs font-black shrink-0">❖</div>
@@ -166,27 +215,29 @@
         </div>
     </div>
 
-    <div class="board-wrapper mb-2">
-        <svg id="board-svg" viewBox="0 0 680 680" class="w-full h-full block select-none">
-            <g id="board-static-layer"></g>
-            <g id="board-tokens-layer"></g>
-        </svg>
-        <button id="btn-roll-red" data-player="red" class="home-dice-overlay home-dice-red" aria-label="نرد اللاعب الأحمر">
-            <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-12 h-12"></svg>
-        </button>
-        <button id="btn-roll-green" data-player="green" class="home-dice-overlay home-dice-green hidden" aria-label="نرد اللاعب الأخضر">
-            <svg id="dice-svg-green" viewBox="0 0 100 100" class="w-12 h-12"></svg>
-        </button>
-        <button id="btn-roll-blue" data-player="blue" class="home-dice-overlay home-dice-blue" aria-label="نرد اللاعب الأزرق">
-            <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-12 h-12"></svg>
-        </button>
-        <button id="btn-roll-yellow" data-player="yellow" class="home-dice-overlay home-dice-yellow hidden" aria-label="نرد اللاعب الأصفر">
-            <svg id="dice-svg-yellow" viewBox="0 0 100 100" class="w-12 h-12"></svg>
-        </button>
+    <div class="board-wood-frame mb-2">
+        <div class="board-wrapper">
+            <svg id="board-svg" viewBox="0 0 680 680" class="w-full h-full block select-none">
+                <g id="board-static-layer"></g>
+                <g id="board-tokens-layer"></g>
+            </svg>
+            <button id="btn-roll-red" data-player="red" class="home-dice-overlay home-dice-red" aria-label="نرد اللاعب الأحمر">
+                <svg id="dice-svg-red" viewBox="0 0 100 100" class="w-12 h-12"></svg>
+            </button>
+            <button id="btn-roll-green" data-player="green" class="home-dice-overlay home-dice-green hidden" aria-label="نرد اللاعب الأخضر">
+                <svg id="dice-svg-green" viewBox="0 0 100 100" class="w-12 h-12"></svg>
+            </button>
+            <button id="btn-roll-blue" data-player="blue" class="home-dice-overlay home-dice-blue" aria-label="نرد اللاعب الأزرق">
+                <svg id="dice-svg-blue" viewBox="0 0 100 100" class="w-12 h-12"></svg>
+            </button>
+            <button id="btn-roll-yellow" data-player="yellow" class="home-dice-overlay home-dice-yellow hidden" aria-label="نرد اللاعب الأصفر">
+                <svg id="dice-svg-yellow" viewBox="0 0 100 100" class="w-12 h-12"></svg>
+            </button>
+        </div>
     </div>
 
     <!-- Bottom Docks Row (Red & Yellow in RTL) -->
-    <div class="w-full max-w-[600px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
+    <div class="w-full max-w-[636px] grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
         <div id="dock-red" class="player-dock rounded-2xl p-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
                 <div class="w-8 h-8 rounded-full bg-[#c1272d] border-2 border-emerald-400 flex items-center justify-center text-xs font-black shrink-0">★</div>
@@ -205,7 +256,7 @@
         </div>
     </div>
 
-    <div class="w-full max-w-[600px] flex items-center justify-between gap-2 text-xs text-slate-300 px-1 mb-4">
+    <div class="w-full max-w-[636px] flex items-center justify-between gap-2 text-xs text-slate-300 px-1 mb-4">
         <button id="btn-rules" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold transition">
             📜 القوانين
         </button>
@@ -269,12 +320,18 @@
 
     <script>
         (function () {
-            // تصغير المثلثات الوسطى (C = 240 بدلاً من 340) وتوسيع أذرع الشريط الحسابي (H = 220 بدلاً من 170)
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {});
+                });
+            }
+
+            // مربع الوسط مصغر إلى 180x180 لتوسيع أذرع الشريط الحسابي إلى 250px
             const B = 680;
-            const H = 220;
-            const C = B - 2 * H; // 240
-            const LANE = C / 3;  // 80
-            const STEP = H / 8;  // 27.5 (مربعات أكبر وأوضح!)
+            const H = 250;
+            const C = B - 2 * H; // 180
+            const LANE = C / 3;  // 60
+            const STEP = H / 8;  // 31.25
 
             const COLORED_SQUARES = {
                 4:  { fill: '#dc2626', ring: '#7f1d1d' },
@@ -291,7 +348,6 @@
             const BLACK_SQUARES = new Set([11, 16, 28, 33, 45, 50, 62, 67]);
             const SAFE_INDICES = new Set([4, 11, 16, 21, 28, 33, 38, 45, 50, 55, 62, 67]);
 
-            const ALL_PLAYER_IDS = ['red', 'green', 'blue', 'yellow'];
             const PLAYER_SETS = {
                 2: ['red', 'blue'],
                 3: ['red', 'green', 'blue'],
@@ -325,28 +381,28 @@
 
             const HOME_SPOTS = {
                 red: [
-                    { x: H + C + 54, y: H + C + 54 },  { x: B - 54, y: H + C + 54 },
-                    { x: H + C + 54, y: B - 54 },      { x: B - 54, y: B - 54 }
+                    { x: H + C + 58, y: H + C + 58 },  { x: B - 58, y: H + C + 58 },
+                    { x: H + C + 58, y: B - 58 },      { x: B - 58, y: B - 58 }
                 ],
                 blue: [
-                    { x: 54, y: 54 },      { x: H - 54, y: 54 },
-                    { x: 54, y: H - 54 },  { x: H - 54, y: H - 54 }
+                    { x: 58, y: 58 },      { x: H - 58, y: 58 },
+                    { x: 58, y: H - 58 },  { x: H - 58, y: H - 58 }
                 ],
                 green: [
-                    { x: H + C + 54, y: 54 },      { x: B - 54, y: 54 },
-                    { x: H + C + 54, y: H - 54 },  { x: B - 54, y: H - 54 }
+                    { x: H + C + 58, y: 58 },      { x: B - 58, y: 58 },
+                    { x: H + C + 58, y: H - 58 },  { x: B - 58, y: H - 58 }
                 ],
                 yellow: [
-                    { x: 54, y: H + C + 54 },  { x: H - 54, y: H + C + 54 },
-                    { x: 54, y: B - 54 },      { x: H - 54, y: B - 54 }
+                    { x: 58, y: H + C + 58 },  { x: H - 58, y: H + C + 58 },
+                    { x: 58, y: B - 58 },      { x: H - 58, y: B - 58 }
                 ]
             };
 
             const FINISH_SPOTS = {
-                red:    [{ x: 320, y: 410 }, { x: 360, y: 410 }, { x: 320, y: 440 }, { x: 360, y: 440 }],
-                blue:   [{ x: 320, y: 270 }, { x: 360, y: 270 }, { x: 320, y: 240 }, { x: 360, y: 240 }],
-                green:  [{ x: 410, y: 320 }, { x: 410, y: 360 }, { x: 440, y: 320 }, { x: 440, y: 360 }],
-                yellow: [{ x: 270, y: 320 }, { x: 270, y: 360 }, { x: 240, y: 320 }, { x: 240, y: 360 }]
+                red:    [{ x: 324, y: 392 }, { x: 356, y: 392 }, { x: 324, y: 416 }, { x: 356, y: 416 }],
+                blue:   [{ x: 324, y: 288 }, { x: 356, y: 288 }, { x: 324, y: 264 }, { x: 356, y: 264 }],
+                green:  [{ x: 392, y: 324 }, { x: 392, y: 356 }, { x: 416, y: 324 }, { x: 416, y: 356 }],
+                yellow: [{ x: 288, y: 324 }, { x: 288, y: 356 }, { x: 264, y: 324 }, { x: 264, y: 356 }]
             };
 
             const PLAYERS = {
@@ -433,15 +489,15 @@
                     }
 
                     if (COLORED_SQUARES[idx]) {
-                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="8" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>`;
+                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="8.5" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.95"/>`;
                     } else if (BLACK_SQUARES.has(idx)) {
-                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="4.8" fill="#facc15" opacity="0.9"/>`;
+                        html += `<circle cx="${cell.x + cell.w / 2}" cy="${cell.y + cell.h / 2}" r="5" fill="#facc15" opacity="0.9"/>`;
                     }
 
                     const num = idx + 1;
-                    const nx = cell.orient === 'h' ? cell.x + 13 : cell.x + cell.w / 2;
-                    const ny = cell.orient === 'h' ? cell.y + cell.h / 2 + 4 : cell.y + 13;
-                    html += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${textColor}" opacity="0.96">${num}</text>`;
+                    const nx = cell.orient === 'h' ? cell.x + 14 : cell.x + cell.w / 2;
+                    const ny = cell.orient === 'h' ? cell.y + cell.h / 2 + 4.5 : cell.y + 14;
+                    html += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="12.5" font-weight="900" fill="${textColor}" opacity="0.98">${num}</text>`;
                 });
 
                 const laneColors = { red: '#dc2626', blue: '#0284c7', green: '#16a34a', yellow: '#eab308' };
@@ -451,47 +507,58 @@
                     });
                 });
 
-                // المنازل الأربعة (220x220)
+                // المنازل الأربعة (250x250) بدون نصوص الأسماء
                 html += `
                     <g>
                         <rect x="0" y="0" width="${H}" height="${H / 3}" fill="#0072c6"/>
                         <rect x="0" y="${H / 3}" width="${H}" height="${H / 3}" fill="#009e49"/>
                         <rect x="0" y="${(2 * H) / 3}" width="${H}" height="${H / 3}" fill="#fcd116"/>
                         <rect x="0" y="0" width="${H}" height="${H}" fill="none" stroke="#1e293b" stroke-width="2.4"/>
-                        <text x="${H / 2}" y="${H / 2 + 16}" text-anchor="middle" font-size="88" font-weight="900" fill="#d32f2f" opacity="0.55">ⵣ</text>
-                        <text x="${H / 2}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff" stroke="#0f172a" stroke-width="0.7" paint-order="stroke">الأمازيغ</text>
+                        <text x="${H / 2}" y="${H / 2 + 24}" text-anchor="middle" font-size="112" font-weight="900" fill="#d32f2f" opacity="0.52">ⵣ</text>
                     </g>
                     <g>
                         <rect x="${H + C}" y="0" width="${H}" height="${H}" fill="#15803d" stroke="#1e293b" stroke-width="2.4"/>
-                        <text x="${H + C + H / 2}" y="${H - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">البارتشي</text>
                     </g>
                     <g>
                         <rect x="0" y="${H + C}" width="${H}" height="${H}" fill="#ca8a04" stroke="#1e293b" stroke-width="2.4"/>
-                        <text x="${H / 2}" y="${B - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">المغربي</text>
                     </g>
                     <g>
                         <rect x="${H + C}" y="${H + C}" width="${H}" height="${H}" fill="#c1272d" stroke="#1e293b" stroke-width="2.4"/>
-                        <polygon points="${H + C + 110},${H + C + 36} ${H + C + 130},${H + C + 88} ${H + C + 186},${H + C + 88} ${H + C + 141},${H + C + 121} ${H + C + 157},${H + C + 174} ${H + C + 110},${H + C + 142} ${H + C + 63},${H + C + 174} ${H + C + 79},${H + C + 121} ${H + C + 34},${H + C + 88} ${H + C + 90},${H + C + 88}"
-                                 fill="none" stroke="#006233" stroke-width="10" stroke-linejoin="round" opacity="0.72"/>
-                        <text x="${H + C + H / 2}" y="${B - 12}" text-anchor="middle" font-size="16" font-weight="900" fill="#fef3c7">المغرب</text>
+                        <polygon points="${H + C + 125},${H + C + 40} ${H + C + 148},${H + C + 100} ${H + C + 212},${H + C + 100} ${H + C + 160},${H + C + 138} ${H + C + 178},${H + C + 198} ${H + C + 125},${H + C + 162} ${H + C + 72},${H + C + 198} ${H + C + 90},${H + C + 138} ${H + C + 38},${H + C + 100} ${H + C + 102},${H + C + 100}"
+                                 fill="none" stroke="#006233" stroke-width="11" stroke-linejoin="round" opacity="0.72"/>
                     </g>
                 `;
 
-                // المثلثات الوسطى المصغرة (240x240)
+                // المثلثات الوسطى (180x180)
                 html += `
                     <g>
                         <polygon points="${H},${H} ${H},${H + C} ${B / 2},${B / 2}" fill="#eab308" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${H + 44}" cy="${B / 2}" r="14" fill="#fef08a" opacity="0.6"/>
+                        <circle cx="${H + 34}" cy="${B / 2}" r="11" fill="#fef08a" opacity="0.6"/>
                         <polygon points="${H + C},${H} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#16a34a" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${H + C - 44}" cy="${B / 2}" r="14" fill="#86efac" opacity="0.6"/>
+                        <circle cx="${H + C - 34}" cy="${B / 2}" r="11" fill="#86efac" opacity="0.6"/>
                         <polygon points="${H},${H} ${H + C},${H} ${B / 2},${B / 2}" fill="#0284c7" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${B / 2}" cy="${H + 44}" r="14" fill="#bae6fd" opacity="0.6"/>
+                        <circle cx="${B / 2}" cy="${H + 34}" r="11" fill="#bae6fd" opacity="0.6"/>
                         <polygon points="${H},${H + C} ${H + C},${H + C} ${B / 2},${B / 2}" fill="#dc2626" stroke="#1e293b" stroke-width="2"/>
-                        <circle cx="${B / 2}" cy="${H + C - 44}" r="14" fill="#fecaca" opacity="0.6"/>
+                        <circle cx="${B / 2}" cy="${H + C - 34}" r="11" fill="#fecaca" opacity="0.6"/>
                     </g>
-                    <rect x="2" y="2" width="${B - 4}" height="${B - 4}" fill="none" stroke="#1e293b" stroke-width="4" rx="12"/>
+                    <rect x="1.5" y="1.5" width="${B - 3}" height="${B - 3}" fill="none" stroke="#1e293b" stroke-width="3" rx="10"/>
                 `;
                 g.innerHTML = html;
+            }
+
+            function renderDiceSVG(playerId, value) {
+                const svg = document.getElementById(`dice-svg-${playerId}`);
+                if (!svg) return;
+                const pips = {
+                    1: [[50,50]],
+                    2: [[28,28],[72,72]],
+                    3: [[28,28],[50,50],[72,72]],
+                    4: [[28,28],[72,28],[28,72],[72,72]],
+                    5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
+                    6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
+                };
+                const dots = (pips[value] || pips[5]).map(([cx,cy]) => `<circle cx="${cx}" cy="${cy}" r="9.5" fill="#0f172a"/>`).join('');
+                svg.innerHTML = `<rect x="4" y="4" width="92" height="92" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="3"/>${dots}`;
             }
 
             function posToTrackIndex(playerId, relPos) {
@@ -533,393 +600,312 @@
                 if (!isBonus && steps === 5) {
                     const homeIdx = tokens.findIndex(p => p === -1);
                     if (homeIdx !== -1 && !isBarrierAt(PLAYERS[playerId].startIndex, playerId)) {
-                        return [{ tokenIndex: homeIdx, targetPos: 0, type: 'exit' }];
-                    }
-                }
-
-                let mustBreakBarrier = false;
-                if (!isBonus && steps === 6) {
-                    for (let i = 0; i < 4; i++) {
-                        if (tokens[i] >= 0 && tokens[i] < 64 && isBarrierAt(posToTrackIndex(playerId, tokens[i]), playerId)) {
-                            mustBreakBarrier = true;
-                            break;
-                        }
+                        return [{ tokenIndex: homeIdx, type: 'exit', from: -1, to: 0 }];
                     }
                 }
 
                 tokens.forEach((pos, idx) => {
-                    if (pos < 0 || pos === 71) return;
-                    if (mustBreakBarrier) {
-                        const ti = pos < 64 ? posToTrackIndex(playerId, pos) : -1;
-                        if (ti === -1 || !isBarrierAt(ti, playerId)) return;
-                    }
+                    if (pos === -1 || pos === 71) return;
                     const target = pos + effectiveSteps;
                     if (target > 71) return;
 
                     let blocked = false;
-                    for (let s = 1; s <= effectiveSteps; s++) {
-                        const stepPos = pos + s;
-                        if (stepPos < 64) {
-                            const ti = posToTrackIndex(playerId, stepPos);
-                            const oppBarriers = state.activePlayers.some(pid => pid !== playerId && isBarrierAt(ti, pid));
-                            if (oppBarriers) { blocked = true; break; }
-                            if (!mustBreakBarrier && isBarrierAt(ti, playerId)) { blocked = true; break; }
+                    for (let s = pos + 1; s <= target; s++) {
+                        if (s < 64 && isBarrierAt(posToTrackIndex(playerId, s))) {
+                            blocked = true;
+                            break;
                         }
                     }
-                    if (!blocked) moves.push({ tokenIndex: idx, targetPos: target, type: 'move' });
+                    if (!blocked) {
+                        moves.push({ tokenIndex: idx, type: 'move', from: pos, to: target, steps: effectiveSteps });
+                    }
                 });
-
                 return moves;
             }
 
-            function executeMove(playerId, tokenIndex, targetPos) {
-                const prevPos = state.tokens[playerId][tokenIndex];
-                state.tokens[playerId][tokenIndex] = targetPos;
-                state.lastMoved[playerId] = tokenIndex;
-                const actorName = getPlayerDisplayName(playerId);
+            function getTokenCoords(playerId, pos, tokenIdx, offsetIndex = 0, totalAtCell = 1) {
+                if (pos === -1) return HOME_SPOTS[playerId][tokenIdx];
+                if (pos === 71) return FINISH_SPOTS[playerId][tokenIdx];
+                let cell;
+                if (pos < 64) cell = TRACK[posToTrackIndex(playerId, pos)];
+                else cell = HOME_LANES[playerId][pos - 64];
 
-                let captured = false;
-                let finished = false;
-
-                if (targetPos === 71) {
-                    finished = true;
-                    if (state.tokens[playerId].every(p => p === 71)) {
-                        state.winner = playerId;
-                        state.phase = 'gameover';
-                        state.statusMsg = `🏆 فاز ${actorName} بالمباراة!`;
-                        updateUI();
-                        return;
-                    }
-                } else if (targetPos >= 0 && targetPos < 64) {
-                    const ti = posToTrackIndex(playerId, targetPos);
-                    const isSafe = SAFE_INDICES.has(ti);
-                    const isExitCapture = prevPos === -1 && targetPos === 0;
-                    const occupants = getTokensAtTrackIndex(ti);
-                    const oppTokens = occupants.filter(t => t.playerId !== playerId);
-                    const ownCount = occupants.filter(t => t.playerId === playerId).length;
-
-                    if (oppTokens.length > 0 && (!isSafe || isExitCapture || occupants.length >= 3 || ownCount >= 2)) {
-                        oppTokens.forEach(t => { state.tokens[t.playerId][t.tokenIndex] = -1; });
-                        captured = true;
-                    }
-                }
-
-                if (captured || finished) {
-                    state.bonusSteps = captured ? 20 : 10;
-                    const bonusMoves = getLegalMoves(playerId, state.bonusSteps);
-                    if (bonusMoves.length > 0) {
-                        state.phase = 'move';
-                        state.statusMsg = captured ? `${actorName}: أكلت قرصاً! لك +20 خانة.` : `${actorName}: وصل قرص للهدف! لك +10 خانات.`;
-                        updateUI();
-                        if (state.mode === 'ai2' && playerId !== 'red') {
-                            setTimeout(() => executeMove(playerId, bonusMoves[0].tokenIndex, bonusMoves[0].targetPos), 550);
-                        }
-                        return;
-                    }
-                    state.bonusSteps = 0;
-                }
-
-                if (state.dice === 6) {
-                    state.phase = 'roll';
-                    state.statusMsg = `${actorName}: لديك دور إضافي بسبب الرقم 6!`;
-                    updateUI();
-                    if (state.mode === 'ai2' && playerId !== 'red') setTimeout(() => rollDice(playerId), 650);
-                    return;
-                }
-
-                switchTurn();
-                updateUI();
-            }
-
-            function getTokenCoords(playerId, tokenIdx, relPos, sameCellIndex, sameCellTotal) {
-                if (relPos === -1) return HOME_SPOTS[playerId][tokenIdx];
-                if (relPos === 71) return FINISH_SPOTS[playerId][tokenIdx];
-                const cell = relPos < 64 ? TRACK[posToTrackIndex(playerId, relPos)] : HOME_LANES[playerId][relPos - 64];
                 let cx = cell.x + cell.w / 2;
                 let cy = cell.y + cell.h / 2;
-                if (sameCellTotal >= 2) {
-                    const spread = sameCellTotal >= 3 ? 11 : 16;
-                    const offset = (sameCellIndex - (sameCellTotal - 1) / 2) * spread;
-                    if (cell.orient === 'v') cy += offset;
-                    else cx += offset;
+                if (totalAtCell > 1) {
+                    const angle = (offsetIndex / totalAtCell) * Math.PI * 2;
+                    const radius = totalAtCell === 2 ? 11 : 13;
+                    cx += Math.cos(angle) * radius;
+                    cy += Math.sin(angle) * radius;
                 }
                 return { x: cx, y: cy };
             }
 
-            function renderTokens() {
-                const layer = document.getElementById('board-tokens-layer');
-                const activeSteps = state.bonusSteps > 0 ? state.bonusSteps : state.dice;
-                const legalMoves = (state.phase === 'move' && activeSteps) ? getLegalMoves(state.turn, activeSteps) : [];
-                const movableMap = new Map(legalMoves.map(m => [m.tokenIndex, m]));
+            // رسم الأقراص الكبيرة والواضحة من بعيد حسب المواصفات المطلوبة
+            function drawTokenMarkup(pid, x, y, r, isMovable, idx) {
+                let inner = '';
+                if (pid === 'red') {
+                    // أحمر مع إطار أبيض عريض ونجمة خضراء
+                    inner = `
+                        <circle cx="0" cy="0" r="${r + 1.5}" fill="rgba(0,0,0,0.38)" transform="translate(0, 2.5)"/>
+                        <circle cx="0" cy="0" r="${r}" fill="#dc2626" stroke="#ffffff" stroke-width="3.6"/>
+                        <polygon points="0,-10 2.8,-3.2 10,-3.2 4.2,1.2 6.4,8.2 0,4 -6.4,8.2 -4.2,1.2 -10,-3.2 -2.8,-3.2"
+                                 fill="#006233" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>
+                    `;
+                } else if (pid === 'blue') {
+                    // أمازيغ: أزرق مع علامة حمراء في الوسط وإطار أخضر وأصفر
+                    inner = `
+                        <circle cx="0" cy="0" r="${r + 2}" fill="rgba(0,0,0,0.38)" transform="translate(0, 2.5)"/>
+                        <circle cx="0" cy="0" r="${r}" fill="#0072c6" stroke="#16a34a" stroke-width="4.2"/>
+                        <circle cx="0" cy="0" r="${r - 3.2}" fill="#0072c6" stroke="#facc15" stroke-width="2.6"/>
+                        <text x="0" y="6.5" text-anchor="middle" font-size="18.5" font-weight="900" fill="#dc2626" stroke="#ffffff" stroke-width="0.6" paint-order="stroke">ⵣ</text>
+                    `;
+                } else if (pid === 'green') {
+                    inner = `
+                        <circle cx="0" cy="0" r="${r + 1.5}" fill="rgba(0,0,0,0.35)" transform="translate(0, 2.5)"/>
+                        <circle cx="0" cy="0" r="${r}" fill="#16a34a" stroke="#ffffff" stroke-width="3.4"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="15.5" font-weight="900" fill="#fef08a">❖</text>
+                    `;
+                } else {
+                    inner = `
+                        <circle cx="0" cy="0" r="${r + 1.5}" fill="rgba(0,0,0,0.35)" transform="translate(0, 2.5)"/>
+                        <circle cx="0" cy="0" r="${r}" fill="#eab308" stroke="#0f172a" stroke-width="3.2"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#0f172a">✦</text>
+                    `;
+                }
 
-                const groups = {};
-                state.activePlayers.forEach(pid => {
-                    state.tokens[pid].forEach((pos, idx) => {
-                        const key = pos >= 0 && pos < 64 ? `T_${posToTrackIndex(pid, pos)}` : `${pid}_${pos}`;
-                        if (!groups[key]) groups[key] = [];
-                        groups[key].push({ pid, idx, pos });
-                    });
-                });
-
-                const styleMap = {
-                    red:    { fill: '#ffffff', stroke: '#991b1b', ring: '#c1272d', sym: `<polygon points="0,-7.5 2.1,-2.2 7.6,-2.2 3.1,1.2 4.8,6.5 0,3.2 -4.8,6.5 -3.1,1.2 -7.6,-2.2 -2.1,-2.2" fill="none" stroke="#006233" stroke-width="2" stroke-linejoin="round"/>` },
-                    blue:   { fill: '#eff6ff', stroke: '#0369a1', ring: '#0072c6', sym: `<text x="0" y="5" text-anchor="middle" font-size="14" font-weight="900" fill="#facc15">ⵣ</text>` },
-                    green:  { fill: '#f0fdf4', stroke: '#14532d', ring: '#16a34a', sym: `<text x="0" y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#15803d">❖</text>` },
-                    yellow: { fill: '#fefce8', stroke: '#713f12', ring: '#eab308', sym: `<text x="0" y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#a16207">✦</text>` }
-                };
-
-                let html = '';
-                Object.values(groups).forEach(list => {
-                    list.forEach((item, i) => {
-                        const { pid, idx, pos } = item;
-                        const { x, y } = getTokenCoords(pid, idx, pos, i, list.length);
-                        const isMovable = pid === state.turn && movableMap.has(idx) && !(state.mode === 'ai2' && pid !== 'red');
-                        const r = list.length >= 2 && pos >= 0 && pos < 71 ? 11.5 : 15;
-                        const st = styleMap[pid];
-                        html += `
-                            <g transform="translate(${x}, ${y})" class="${isMovable ? 'token-movable' : ''}" data-pid="${pid}" data-idx="${idx}">
-                                <g class="token-inner">
-                                    <circle cx="0" cy="0" r="${r}" fill="${st.fill}" stroke="${st.stroke}" stroke-width="3.2"/>
-                                    <circle cx="0" cy="0" r="${r - 2.6}" fill="none" stroke="${st.ring}" stroke-width="1.3"/>
-                                    ${st.sym}
-                                </g>
-                            </g>
-                        `;
-                    });
-                });
-
-                layer.innerHTML = html;
-                layer.querySelectorAll('.token-movable').forEach(node => {
-                    node.addEventListener('click', () => {
-                        const move = movableMap.get(parseInt(node.getAttribute('data-idx'), 10));
-                        if (move) executeMove(state.turn, move.tokenIndex, move.targetPos);
-                    });
-                });
-            }
-
-            function renderPlayerDice(playerId, val) {
-                const svg = document.getElementById(`dice-svg-${playerId}`);
-                if (!svg) return;
-                const dots = {
-                    1: [[50,50]], 2: [[28,28],[72,72]], 3: [[28,28],[50,50],[72,72]],
-                    4: [[28,28],[72,28],[28,72],[72,72]], 5: [[28,28],[72,28],[50,50],[28,72],[72,72]],
-                    6: [[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]
-                };
-                const pts = dots[val] || dots[5];
-                svg.innerHTML = `
-                    <rect x="4" y="4" width="92" height="92" rx="18" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
-                    ${pts.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="9.5" fill="#0f172a"/>`).join('')}
+                return `
+                    <g class="${isMovable ? 'token-movable' : ''}" transform="translate(${x}, ${y})" data-player="${pid}" data-idx="${idx}">
+                        <g class="token-inner">
+                            ${inner}
+                        </g>
+                    </g>
                 `;
             }
 
-            function updateUI() {
-                const pl = PLAYERS[state.turn];
-                const ind = document.getElementById('turn-indicator-color');
-                ind.style.backgroundColor = pl.color;
-                ind.textContent = pl.symbol;
-                document.getElementById('turn-player-name').textContent = getPlayerDisplayName(state.turn);
-                document.getElementById('game-status-msg').textContent = state.statusMsg;
+            function renderTokens() {
+                const layer = document.getElementById('board-tokens-layer');
+                const legal = (state.phase === 'move' && state.dice) ? getLegalMoves(state.turn, state.bonusSteps || state.dice) : [];
+                const movableSet = new Set(legal.map(m => `${state.turn}-${m.tokenIndex}`));
 
-                ALL_PLAYER_IDS.forEach(pid => {
-                    const dock = document.getElementById(`dock-${pid}`);
-                    const active = state.activePlayers.includes(pid);
-                    dock.classList.toggle('hidden', !active);
-                    const diceBtn = document.getElementById(`btn-roll-${pid}`);
-                    if (diceBtn) diceBtn.classList.toggle('hidden', !active);
-                    if (!active) return;
-                    dock.classList.toggle('player-dock-active', state.turn === pid && !state.winner);
-                    dock.style.opacity = state.turn === pid || state.winner ? '1' : '0.72';
-                    document.getElementById(`score-${pid}`).textContent = `${state.tokens[pid].filter(p => p === 71).length}/4`;
-
-                    if (diceBtn) {
-                        const isRolling = diceBtn.classList.contains('dice-rolling');
-                        const canRoll = !isRolling && state.phase === 'roll' && !state.winner && state.turn === pid && !(state.mode === 'ai2' && pid !== 'red');
-                        diceBtn.disabled = !canRoll;
-                        diceBtn.classList.toggle('home-dice-active', state.turn === pid && !state.winner);
-                        diceBtn.style.borderColor = pl.color;
-                    }
-                    renderPlayerDice(pid, state.diceByPlayer?.[pid] || state.dice || 5);
+                const cellGroups = {};
+                state.activePlayers.forEach(pid => {
+                    state.tokens[pid].forEach((pos, idx) => {
+                        if (pos >= 0 && pos < 64) {
+                            const tIdx = posToTrackIndex(pid, pos);
+                            cellGroups[tIdx] = cellGroups[tIdx] || [];
+                            cellGroups[tIdx].push({ pid, pos, idx });
+                        }
+                    });
                 });
 
-                document.querySelectorAll('.player-count-btn').forEach(btn => {
-                    const c = parseInt(btn.getAttribute('data-count'), 10);
-                    const selected = c === state.playerCount;
-                    btn.className = `player-count-btn px-2 py-1.5 rounded-lg transition ${selected ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-slate-700'}`;
+                let html = '';
+                state.activePlayers.forEach(pid => {
+                    state.tokens[pid].forEach((pos, idx) => {
+                        let offsetIndex = 0, total = 1;
+                        if (pos >= 0 && pos < 64) {
+                            const grp = cellGroups[posToTrackIndex(pid, pos)];
+                            total = grp.length;
+                            offsetIndex = grp.findIndex(item => item.pid === pid && item.idx === idx);
+                        }
+                        const { x, y } = getTokenCoords(pid, pos, idx, offsetIndex, total);
+                        const isMovable = movableSet.has(`${pid}-${idx}`);
+                        const r = pos === -1 ? 21 : (total > 1 ? 15.5 : 18.5);
+                        html += drawTokenMarkup(pid, x, y, r, isMovable, idx);
+                    });
+                });
+                layer.innerHTML = html;
+
+                layer.querySelectorAll('.token-movable').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const pid = el.getAttribute('data-player');
+                        const idx = parseInt(el.getAttribute('data-idx'), 10);
+                        if (pid === state.turn && state.phase === 'move') handleMove(pid, idx);
+                    });
+                });
+            }
+
+            function updateUI() {
+                document.getElementById('turn-player-name').textContent = getPlayerDisplayName(state.turn);
+                const ind = document.getElementById('turn-indicator-color');
+                ind.style.background = PLAYERS[state.turn].color;
+                ind.textContent = PLAYERS[state.turn].symbol;
+                document.getElementById('game-status-msg').textContent = state.statusMsg;
+
+                ['red', 'green', 'blue', 'yellow'].forEach(pid => {
+                    const active = state.activePlayers.includes(pid);
+                    const dock = document.getElementById(`dock-${pid}`);
+                    const diceBtn = document.getElementById(`btn-roll-${pid}`);
+                    dock.classList.toggle('hidden', !active);
+                    diceBtn.classList.toggle('hidden', !active);
+                    if (!active) return;
+
+                    const finished = state.tokens[pid].filter(p => p === 71).length;
+                    document.getElementById(`score-${pid}`).textContent = `${finished}/4`;
+                    dock.classList.toggle('player-dock-active', state.turn === pid);
+
+                    const isMyTurnToRoll = state.turn === pid && state.phase === 'roll' && !state.winner;
+                    diceBtn.disabled = !isMyTurnToRoll;
+                    diceBtn.classList.toggle('home-dice-active', isMyTurnToRoll);
+                    renderDiceSVG(pid, state.diceByPlayer[pid] || 5);
                 });
 
                 renderTokens();
+            }
 
-                if (state.winner) {
-                    const winnerName = getPlayerDisplayName(state.winner);
-                    document.getElementById('win-title').textContent = `🏆 مبروك لـ ${winnerName}!`;
-                    document.getElementById('win-subtitle').textContent = `فاز ${winnerName} بالمباراة!`;
-                    document.getElementById('modal-win').classList.remove('hidden');
-                } else {
-                    document.getElementById('modal-win').classList.add('hidden');
+            function nextTurn(keepTurn = false) {
+                if (!keepTurn) {
+                    const curIdx = state.activePlayers.indexOf(state.turn);
+                    state.turn = state.activePlayers[(curIdx + 1) % state.activePlayers.length];
+                    state.consecutiveSixes = 0;
+                }
+                state.bonusSteps = 0;
+                state.phase = 'roll';
+                state.statusMsg = `دور ${getPlayerDisplayName(state.turn)} - ارمِ النرد!`;
+                updateUI();
+
+                if (state.mode === 'ai' && state.turn !== 'red' && !state.winner) {
+                    setTimeout(() => rollDice(state.turn), 650);
                 }
             }
 
-            function rollDice(actingPlayer = state.turn) {
-                if (state.phase !== 'roll' || state.winner || actingPlayer !== state.turn) return;
-                const diceBtn = document.getElementById(`btn-roll-${actingPlayer}`);
-                if (!diceBtn) return;
-
-                ALL_PLAYER_IDS.forEach(pid => {
-                    const b = document.getElementById(`btn-roll-${pid}`);
-                    if (b) b.disabled = true;
-                });
-                diceBtn.classList.remove('dice-settle');
-                diceBtn.classList.add('dice-rolling');
-
-                const tumbleInterval = setInterval(() => {
-                    renderPlayerDice(actingPlayer, Math.floor(Math.random() * 6) + 1);
-                }, 85);
+            function rollDice(pid) {
+                if (state.phase !== 'roll' || state.turn !== pid || state.winner) return;
+                const btn = document.getElementById(`btn-roll-${pid}`);
+                btn.classList.remove('dice-settle');
+                btn.classList.add('dice-rolling');
 
                 setTimeout(() => {
-                    clearInterval(tumbleInterval);
-                    diceBtn.classList.remove('dice-rolling');
-                    diceBtn.classList.add('dice-settle');
-
                     const val = Math.floor(Math.random() * 6) + 1;
                     state.dice = val;
-                    state.diceByPlayer = { ...(state.diceByPlayer || {}), [actingPlayer]: val };
-                    state.bonusSteps = 0;
-                    const actorName = getPlayerDisplayName(actingPlayer);
+                    state.diceByPlayer[pid] = val;
+                    btn.classList.remove('dice-rolling');
+                    btn.classList.add('dice-settle');
 
                     if (val === 6) {
-                        state.consecutiveSixes += 1;
-                        if (state.consecutiveSixes === 3) {
-                            const last = state.lastMoved[state.turn];
-                            if (last !== null && state.tokens[state.turn][last] < 64) {
-                                state.tokens[state.turn][last] = -1;
-                                state.statusMsg = '3 ستات متتالية! عاد آخر قرص للدار.';
-                            } else {
-                                state.statusMsg = '3 ستات متتالية! ضاع الدور.';
+                        state.consecutiveSixes++;
+                        if (state.consecutiveSixes >= 3) {
+                            const lastIdx = state.lastMoved[pid];
+                            if (lastIdx !== null && state.tokens[pid][lastIdx] < 64) {
+                                state.tokens[pid][lastIdx] = -1;
+                                showToast('3 ستات متتالية! عاد آخر قرص إلى الدار.');
                             }
-                            state.consecutiveSixes = 0;
-                            switchTurn();
-                            updateUI();
+                            nextTurn(false);
                             return;
                         }
                     } else {
                         state.consecutiveSixes = 0;
                     }
 
-                    const moves = getLegalMoves(state.turn, val);
+                    const moves = getLegalMoves(pid, val);
                     if (moves.length === 0) {
-                        state.statusMsg = `${actorName}: حصلت على ${val} ولا توجد حركة متاحة.`;
-                        if (val === 6) {
-                            state.statusMsg += ' لديك دور إضافي!';
-                            state.phase = 'roll';
-                        } else {
-                            switchTurn();
-                        }
-                    } else if (moves.length === 1 && moves[0].type === 'exit') {
-                        state.statusMsg = `${actorName}: حصلت على 5! خرج قرص تلقائياً.`;
-                        executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos);
+                        state.statusMsg = `ظهر ${val} - لا توجد حركة متاحة`;
+                        updateUI();
+                        setTimeout(() => nextTurn(val === 6), 800);
                         return;
-                    } else if (moves.length === 1 && state.mode === 'ai2' && state.turn !== 'red') {
-                        executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos);
-                        return;
-                    } else {
-                        state.phase = 'move';
-                        state.statusMsg = `${actorName}: حصلت على ${val}! اختر قرصاً للتحرك.`;
-                        if (state.mode === 'ai2' && state.turn !== 'red') {
-                            setTimeout(() => executeMove(state.turn, moves[0].tokenIndex, moves[0].targetPos), 550);
-                        }
                     }
 
+                    state.phase = 'move';
+                    state.statusMsg = `ظهر ${val} - اختر قرصاً للتحريك`;
                     updateUI();
-                }, 680);
+
+                    if (moves.length === 1 || (state.mode === 'ai' && pid !== 'red')) {
+                        setTimeout(() => handleMove(pid, moves[0].tokenIndex), 450);
+                    }
+                }, 650);
             }
 
-            function switchTurn() {
-                const idx = state.activePlayers.indexOf(state.turn);
-                state.turn = state.activePlayers[(idx + 1) % state.activePlayers.length];
-                state.phase = 'roll';
-                state.dice = null;
-                state.consecutiveSixes = 0;
-                state.bonusSteps = 0;
-                state.statusMsg = `دور ${getPlayerDisplayName(state.turn)} — ارمِ النرد!`;
-                if (state.mode === 'ai2' && state.turn !== 'red') setTimeout(() => rollDice(state.turn), 680);
+            function handleMove(pid, tokenIdx) {
+                const moves = getLegalMoves(pid, state.bonusSteps || state.dice);
+                const move = moves.find(m => m.tokenIndex === tokenIdx);
+                if (!move) return;
+
+                state.tokens[pid][tokenIdx] = move.to;
+                state.lastMoved[pid] = tokenIdx;
+
+                let ate = false;
+                if (move.to >= 0 && move.to < 64) {
+                    const tIdx = posToTrackIndex(pid, move.to);
+                    if (!SAFE_INDICES.has(tIdx)) {
+                        const others = getTokensAtTrackIndex(tIdx).filter(t => t.playerId !== pid);
+                        if (others.length === 1) {
+                            state.tokens[others[0].playerId][others[0].tokenIndex] = -1;
+                            ate = true;
+                            showToast(`أكلت قرص ${getPlayerDisplayName(others[0].playerId)}! +20 خطوة`);
+                        }
+                    }
+                }
+
+                if (state.tokens[pid].every(p => p === 71)) {
+                    state.winner = pid;
+                    document.getElementById('win-subtitle').textContent = `فاز ${getPlayerDisplayName(pid)} بالمباراة!`;
+                    document.getElementById('modal-win').classList.remove('hidden');
+                    updateUI();
+                    return;
+                }
+
+                if (ate) {
+                    state.bonusSteps = 20;
+                    const bonusMoves = getLegalMoves(pid, 20);
+                    if (bonusMoves.length > 0) {
+                        state.phase = 'move';
+                        state.statusMsg = 'مكافأة الأكل: حرّك 20 خطوة!';
+                        updateUI();
+                        return;
+                    }
+                }
+
+                nextTurn(state.dice === 6 || ate);
             }
 
-            function setPlayerCount(count) {
+            function resetGame(count = state.playerCount) {
                 state.playerCount = count;
                 state.activePlayers = PLAYER_SETS[count];
-                ALL_PLAYER_IDS.forEach(pid => {
-                    state.tokens[pid] = [-1, -1, -1, -1];
-                    state.lastMoved[pid] = null;
-                    state.diceByPlayer[pid] = null;
-                });
                 state.turn = 'red';
                 state.dice = null;
+                state.diceByPlayer = { red: null, green: null, blue: null, yellow: null };
                 state.phase = 'roll';
-                state.winner = null;
-                state.bonusSteps = 0;
                 state.consecutiveSixes = 0;
-                state.statusMsg = `تم اختيار ${count} لاعبين — ارمِ النرد للبدء!`;
-                document.getElementById('mode-subtitle').textContent =
-                    `${state.mode === 'ai2' ? 'ضد الهاتف' : 'لعب محلي'} • ${count} لاعبين • قانون مغربي`;
+                state.bonusSteps = 0;
+                state.winner = null;
+                state.tokens = { red: [-1,-1,-1,-1], green: [-1,-1,-1,-1], blue: [-1,-1,-1,-1], yellow: [-1,-1,-1,-1] };
+                state.statusMsg = 'ارمِ النرد للبدء! (تحتاج 5 للخروج)';
+                document.getElementById('modal-win').classList.add('hidden');
+                document.getElementById('mode-subtitle').textContent = `${state.mode === 'ai' ? 'ضد الهاتف' : 'لعب محلي'} • ${count} لاعبين • قانون مغربي`;
                 updateUI();
             }
 
-            function resetGame() {
-                setPlayerCount(state.playerCount);
-            }
-
-            ALL_PLAYER_IDS.forEach(pid => {
-                document.getElementById(`btn-roll-${pid}`).addEventListener('click', () => rollDice(pid));
+            document.querySelectorAll('.home-dice-overlay').forEach(btn => {
+                btn.addEventListener('click', () => rollDice(btn.getAttribute('data-player')));
             });
-            document.getElementById('btn-reset').addEventListener('click', resetGame);
-            document.getElementById('btn-win-restart').addEventListener('click', resetGame);
-
             document.querySelectorAll('.player-count-btn').forEach(btn => {
-                btn.addEventListener('click', () => setPlayerCount(parseInt(btn.getAttribute('data-count'), 10)));
-            });
-
-            ALL_PLAYER_IDS.forEach(pid => {
-                document.getElementById(`name-${pid}`).addEventListener('input', () => {
-                    state.playerNames[pid] = getPlayerDisplayName(pid);
-                    document.getElementById('turn-player-name').textContent = getPlayerDisplayName(state.turn);
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.player-count-btn').forEach(b => {
+                        b.classList.remove('bg-amber-400', 'text-slate-950');
+                        b.classList.add('text-slate-200');
+                    });
+                    btn.classList.add('bg-amber-400', 'text-slate-950');
+                    btn.classList.remove('text-slate-200');
+                    resetGame(parseInt(btn.getAttribute('data-count'), 10));
                 });
             });
-
-            document.getElementById('btn-mode-toggle').addEventListener('click', () => {
-                state.mode = state.mode === 'pvp2' ? 'ai2' : 'pvp2';
-                const btn = document.getElementById('btn-mode-toggle');
-                const sub = document.getElementById('mode-subtitle');
-                if (state.mode === 'ai2') {
-                    btn.textContent = '👥 لاعبين محلياً';
-                    sub.textContent = `ضد الهاتف • ${state.playerCount} لاعبين • قانون مغربي`;
-                    showToast('تم تفعيل اللعب ضد الهاتف');
-                    if (state.turn !== 'red' && state.phase === 'roll') setTimeout(() => rollDice(state.turn), 500);
-                } else {
-                    btn.textContent = '🤖 ضد الهاتف';
-                    sub.textContent = `لعب محلي • ${state.playerCount} لاعبين • قانون مغربي`;
-                    showToast('تم تفعيل اللعب المحلي');
-                }
-                updateUI();
+            ['red', 'green', 'blue', 'yellow'].forEach(pid => {
+                document.getElementById(`name-${pid}`).addEventListener('input', updateUI);
             });
-
+            document.getElementById('btn-mode-toggle').addEventListener('click', (e) => {
+                state.mode = state.mode === 'ai' ? 'pvp' : 'ai';
+                e.currentTarget.textContent = state.mode === 'ai' ? '👥 لعب محلي' : '🤖 ضد الهاتف';
+                resetGame(state.playerCount);
+            });
+            document.getElementById('btn-reset').addEventListener('click', () => resetGame(state.playerCount));
+            document.getElementById('btn-win-restart').addEventListener('click', () => resetGame(state.playerCount));
             document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
             document.getElementById('close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
             document.getElementById('btn-open-online').addEventListener('click', () => document.getElementById('modal-online').classList.remove('hidden'));
             document.getElementById('close-online').addEventListener('click', () => document.getElementById('modal-online').classList.add('hidden'));
 
-            document.getElementById('btn-create-room').addEventListener('click', () => {
-                const err = document.getElementById('online-error');
-                err.textContent = 'لتفعيل الأونلاين بين جهازين، ارفع هذا الملف على GitHub Pages واربطه بقاعدة بيانات Firebase الخاصة بك.';
-                err.classList.remove('hidden');
-            });
-            document.getElementById('btn-join-room').addEventListener('click', () => {
-                const err = document.getElementById('online-error');
-                err.textContent = 'الربط المباشر غير متاح محلياً بدون خادم Firebase.';
-                err.classList.remove('hidden');
-            });
-
             renderStaticBoard();
-            updateUI();
+            resetGame(2);
         })();
     </script>
 </body>
