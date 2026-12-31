@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -180,6 +181,9 @@
             <button id="btn-sound" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 transition" title="تشغيل/كتم الصوت">
                 🔊
             </button>
+            <button id="btn-undo" disabled class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-600 text-xs font-bold text-sky-300 transition" title="الرجوع خطوة للوراء">
+                ↩️
+            </button>
             <div class="flex items-center rounded-xl bg-slate-800 border border-slate-600 p-0.5 text-xs font-black" role="group" aria-label="عدد اللاعبين">
                 <button data-count="2" class="player-count-btn px-2 py-1.5 rounded-lg bg-amber-400 text-slate-950 transition">2</button>
                 <button data-count="3" class="player-count-btn px-2 py-1.5 rounded-lg text-slate-200 hover:bg-slate-700 transition">3</button>
@@ -298,6 +302,9 @@
             <button id="btn-win-restart" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">
                 لعب جولة جديدة
             </button>
+            <button id="btn-win-continue" class="w-full mt-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 text-amber-200 font-black text-xs transition">
+                متابعة اللعب مع البقية
+            </button>
         </div>
     </div>
 
@@ -305,12 +312,11 @@
 
     <script>
         (function () {
-            // تصغير مربعات المنزل (H = 240) مع شريط حسابي عريض جداً (C = 260) ومربع وسط المثلثات الأربعة مباشرة
             const B = 740;
             const H = 240;
-            const C = B - 2 * H; // 260 (عرض الشريط الحسابي)
-            const LANE = C / 3;  // 86.66 (مربعات عريضة وواضحة جداً)
-            const STEP = H / 8;  // 30 (مربعات طويلة)
+            const C = B - 2 * H;
+            const LANE = C / 3;
+            const STEP = H / 8;
 
             const COLORED_SQUARES = {
                 4:  { fill: '#dc2626', ring: '#7f1d1d' },
@@ -352,10 +358,10 @@
 
             const HOME_LANES = { red: [], green: [], blue: [], yellow: [] };
             for (let i = 0; i < 7; i++) {
-                HOME_LANES.red.push({ x: H + LANE, y: B - (i + 2) * STEP, w: LANE, h: STEP });
-                HOME_LANES.blue.push({ x: H + LANE, y: (i + 1) * STEP, w: LANE, h: STEP });
-                HOME_LANES.green.push({ x: B - (i + 2) * STEP, y: H + LANE, w: STEP, h: LANE });
-                HOME_LANES.yellow.push({ x: (i + 1) * STEP, y: H + LANE, w: STEP, h: LANE });
+                HOME_LANES.red.push({ x: H + LANE, y: B - (i + 2) * STEP, w: LANE, h: STEP, orient: 'h' });
+                HOME_LANES.blue.push({ x: H + LANE, y: (i + 1) * STEP, w: LANE, h: STEP, orient: 'h' });
+                HOME_LANES.green.push({ x: B - (i + 2) * STEP, y: H + LANE, w: STEP, h: LANE, orient: 'v' });
+                HOME_LANES.yellow.push({ x: (i + 1) * STEP, y: H + LANE, w: STEP, h: LANE, orient: 'v' });
             }
 
             const HOME_SPOTS = {
@@ -393,10 +399,9 @@
 
             let soundEnabled = true;
             let audioCtx = null;
-
-            /* صوت واقعي لارتطام النرد الحقيقي بسطح البارتشي الخشبي */
-            function playRealisticDiceSound() {
-                if (!soundEnabled) return;
+            const historyStack = [];
+            const winnersOrder = [];
+            let continueAfterWin = false;
                 try {
                     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -476,12 +481,8 @@
 
             function buildDiceCubeHTML() {
                 const pipMap = {
-                    1: [4],
-                    2: [0, 8],
-                    3: [0, 4, 8],
-                    4: [0, 2, 6, 8],
-                    5: [0, 2, 4, 6, 8],
-                    6: [0, 2, 3, 5, 6, 8]
+                    1: [4], 2: [0, 8], 3: [0, 4, 8],
+                    4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
                 };
                 let html = '';
                 for (let f = 1; f <= 6; f++) {
@@ -510,7 +511,7 @@
 
             function renderStaticBoard() {
                 const g = document.getElementById('board-static-layer');
-                const mx = H, my = H, ms = C; // مربع المثلثات الأربعة مباشرة بدون أي إطار أصفر حوله
+                const mx = H, my = H, ms = C;
                 let html = `
                     <defs>
                         <linearGradient id="blend-67" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -529,19 +530,17 @@
                             <stop offset="0%" stop-color="#eab308"/>
                             <stop offset="100%" stop-color="#0f172a"/>
                         </linearGradient>
-                        <!-- إضاءة ثلاثية الأبعاد للأقراص -->
                         <radialGradient id="token-gloss" cx="35%" cy="28%" r="65%">
                             <stop offset="0%" stop-color="#ffffff" stop-opacity="0.52"/>
                             <stop offset="45%" stop-color="#ffffff" stop-opacity="0.08"/>
                             <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
                         </radialGradient>
                         <filter id="token-shadow-3d" x="-30%" y="-30%" width="160%" height="170%">
-                            <feDropShadow dx="0" dy="4" stdDeviation="2.8" flood-color="#000000" flood-opacity="0.55"/>
+                            <feDropShadow dx="0" dy="3.5" stdDeviation="2.4" flood-color="#000000" flood-opacity="0.52"/>
                         </filter>
                     </defs>
                 `;
 
-                // مربعات الشريط الحسابي
                 TRACK.forEach((cell, idx) => {
                     let textColor = '#334155';
                     if (DUAL_COLOR_SQUARES[idx]) {
@@ -571,7 +570,6 @@
                     html += `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="13" font-weight="900" fill="${textColor}" opacity="0.96">${num}</text>`;
                 });
 
-                // الممرات النهائية الملونة
                 const laneColors = { red: '#dc2626', blue: '#0284c7', green: '#16a34a', yellow: '#eab308' };
                 Object.keys(HOME_LANES).forEach(col => {
                     HOME_LANES[col].forEach(cell => {
@@ -579,7 +577,6 @@
                     });
                 });
 
-                // مربعات المنزل (ألوان سادة بدون أعلام أو أسماء)
                 html += `
                     <rect x="0" y="0" width="${H}" height="${H}" fill="#0072c6" stroke="#1e293b" stroke-width="2"/>
                     <rect x="${H + C}" y="0" width="${H}" height="${H}" fill="#15803d" stroke="#1e293b" stroke-width="2"/>
@@ -587,7 +584,6 @@
                     <rect x="${H + C}" y="${H + C}" width="${H}" height="${H}" fill="#c1272d" stroke="#1e293b" stroke-width="2"/>
                 `;
 
-                // مربع المثلثات الأربعة في الوسط بدون أي إطار
                 html += `
                     <g>
                         <polygon points="${mx},${my} ${mx},${my + ms} ${B / 2},${B / 2}" fill="#eab308"/>
@@ -656,55 +652,98 @@
                 return moves;
             }
 
-            function getTokenCoords(playerId, tokenIndex, pos) {
-                if (pos === -1) return HOME_SPOTS[playerId][tokenIndex];
-                if (pos === 71) return FINISH_SPOTS[playerId][tokenIndex];
+            /* توزيع الأقراص المتساوية داخل نفس المربع بحيث لا يختفي أي قرص تحت الآخر */
+            function getDistributedCoords(cellKey, indexInCell, totalInCell, pid, tIdx, pos) {
+                if (pos === -1) return { x: HOME_SPOTS[pid][tIdx].x, y: HOME_SPOTS[pid][tIdx].y, r: 17.5 };
+                if (pos === 71) return { x: FINISH_SPOTS[pid][tIdx].x, y: FINISH_SPOTS[pid][tIdx].y, r: 15 };
+
+                let cell;
                 if (pos >= 64) {
-                    const cell = HOME_LANES[playerId][pos - 64];
-                    return { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
+                    cell = HOME_LANES[pid][pos - 64];
+                } else {
+                    const tIdxTrack = posToTrackIndex(pid, pos);
+                    cell = TRACK[tIdxTrack];
                 }
-                const tIdx = posToTrackIndex(playerId, pos);
-                const cell = TRACK[tIdx];
-                return { x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 };
+
+                const cx = cell.x + cell.w / 2;
+                const cy = cell.y + cell.h / 2;
+
+                if (totalInCell <= 1) {
+                    return { x: cx, y: cy, r: 17.5 };
+                }
+
+                if (totalInCell === 2) {
+                    const offset = indexInCell === 0 ? -1 : 1;
+                    if (cell.orient === 'h') {
+                        // شريط أفقي: إبقاء القرصين بنفس الحجم الكبير (17.5) وإزاحتهما أفقياً بوضوح
+                        const dx = Math.max(11, Math.min(18, cell.w * 0.21));
+                        return { x: cx + offset * dx, y: cy, r: 17.5 };
+                    } else {
+                        // شريط عمودي: إبقاء القرصين بنفس الحجم الكبير (17.5) وإزاحتهما عمودياً بوضوح
+                        const dy = Math.max(11, Math.min(16, cell.h * 0.22));
+                        return { x: cx, y: cy + offset * dy, r: 17.5 };
+                    }
+                }
+
+                // 3 أقراص أو أكثر: شبكة متوازنة مع الحفاظ على حجم واضح
+                const gridOffsets = [
+                    { dx: -13, dy: -8 },
+                    { dx:  13, dy: -8 },
+                    { dx: -13, dy:  8 },
+                    { dx:  13, dy:  8 }
+                ];
+                const off = gridOffsets[indexInCell % gridOffsets.length];
+                return { x: cx + off.dx, y: cy + off.dy, r: 15.5 };
+            }
+                }
+
+                // 3 أقراص أو أكثر: شبكة متوازنة داخل المربع
+                const gridOffsets = [
+                    { dx: -14, dy: -8 },
+                    { dx:  14, dy: -8 },
+                    { dx: -14, dy:  9 },
+                    { dx:  14, dy:  9 }
+                ];
+                const off = gridOffsets[indexInCell % gridOffsets.length];
+                return { x: cx + off.dx, y: cy + off.dy, r: 11 };
             }
 
-            /* رسم الأقراص الكبيرة ثلاثية الأبعاد (3D) مع الحفاظ على التصميم المغربي والأمازيغي */
-            function renderToken3D(pid, tIdx, cx, cy, movable) {
-                const R = 17.5;
+            function renderToken3D(pid, tIdx, cx, cy, r, movable) {
+                const scale = r / 17.5;
                 let inner = '';
                 if (pid === 'red') {
                     inner = `
-                        <circle cx="0" cy="4.5" r="${R}" fill="#7f1d1d"/>
-                        <circle cx="0" cy="0" r="${R}" fill="#dc2626" stroke="#ffffff" stroke-width="3.6"/>
+                        <circle cx="0" cy="${4.5 * scale}" r="17.5" fill="#7f1d1d"/>
+                        <circle cx="0" cy="0" r="17.5" fill="#dc2626" stroke="#ffffff" stroke-width="3.6"/>
                         <polygon points="0,-10.5 2.7,-3.3 10.4,-3.3 4.2,1.3 6.5,8.6 0,4.1 -6.5,8.6 -4.2,1.3 -10.4,-3.3 -2.7,-3.3"
                                  fill="none" stroke="#006233" stroke-width="2.6" stroke-linejoin="round"/>
-                        <circle cx="0" cy="0" r="${R - 1.5}" fill="url(#token-gloss)"/>
+                        <circle cx="0" cy="0" r="16" fill="url(#token-gloss)"/>
                     `;
                 } else if (pid === 'blue') {
                     inner = `
-                        <circle cx="0" cy="4.5" r="${R}" fill="#0c4a6e"/>
-                        <circle cx="0" cy="0" r="${R}" fill="#0072c6" stroke="#16a34a" stroke-width="3.6"/>
-                        <circle cx="0" cy="0" r="${R - 2.6}" fill="none" stroke="#facc15" stroke-width="2.1"/>
+                        <circle cx="0" cy="${4.5 * scale}" r="17.5" fill="#0c4a6e"/>
+                        <circle cx="0" cy="0" r="17.5" fill="#0072c6" stroke="#16a34a" stroke-width="3.6"/>
+                        <circle cx="0" cy="0" r="14.9" fill="none" stroke="#facc15" stroke-width="2.1"/>
                         <text x="0" y="7.5" text-anchor="middle" font-size="20" font-weight="900" fill="#ef4444">ⵣ</text>
-                        <circle cx="0" cy="0" r="${R - 1.5}" fill="url(#token-gloss)"/>
+                        <circle cx="0" cy="0" r="16" fill="url(#token-gloss)"/>
                     `;
                 } else if (pid === 'green') {
                     inner = `
-                        <circle cx="0" cy="4.5" r="${R}" fill="#14532d"/>
-                        <circle cx="0" cy="0" r="${R}" fill="#16a34a" stroke="#fef3c7" stroke-width="3.4"/>
+                        <circle cx="0" cy="${4.5 * scale}" r="17.5" fill="#14532d"/>
+                        <circle cx="0" cy="0" r="17.5" fill="#16a34a" stroke="#fef3c7" stroke-width="3.4"/>
                         <text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#ffffff">❖</text>
-                        <circle cx="0" cy="0" r="${R - 1.5}" fill="url(#token-gloss)"/>
+                        <circle cx="0" cy="0" r="16" fill="url(#token-gloss)"/>
                     `;
                 } else {
                     inner = `
-                        <circle cx="0" cy="4.5" r="${R}" fill="#854d0e"/>
-                        <circle cx="0" cy="0" r="${R}" fill="#eab308" stroke="#0f172a" stroke-width="3.2"/>
+                        <circle cx="0" cy="${4.5 * scale}" r="17.5" fill="#854d0e"/>
+                        <circle cx="0" cy="0" r="17.5" fill="#eab308" stroke="#0f172a" stroke-width="3.2"/>
                         <text x="0" y="6.5" text-anchor="middle" font-size="17" font-weight="900" fill="#0f172a">✦</text>
-                        <circle cx="0" cy="0" r="${R - 1.5}" fill="url(#token-gloss)"/>
+                        <circle cx="0" cy="0" r="16" fill="url(#token-gloss)"/>
                     `;
                 }
                 return `
-                    <g class="token-group ${movable ? 'token-movable' : ''}" transform="translate(${cx}, ${cy})" data-player="${pid}" data-idx="${tIdx}" filter="url(#token-shadow-3d)">
+                    <g class="token-group ${movable ? 'token-movable' : ''}" transform="translate(${cx}, ${cy}) scale(${scale.toFixed(3)})" data-player="${pid}" data-idx="${tIdx}" filter="url(#token-shadow-3d)">
                         <g class="token-inner">${inner}</g>
                     </g>
                 `;
@@ -714,13 +753,28 @@
                 const layer = document.getElementById('board-tokens-layer');
                 const legalMoves = state.phase === 'move' ? getLegalMoves(state.turn, state.bonusSteps > 0 ? state.bonusSteps : state.dice) : [];
                 const movableSet = new Set(legalMoves.map(m => `${state.turn}-${m.tokenIndex}`));
-                let html = '';
 
+                // تجميع الأقراص الموجودة في نفس المربع
+                const cellGroups = {};
                 state.activePlayers.forEach(pid => {
                     state.tokens[pid].forEach((pos, idx) => {
-                        const coord = getTokenCoords(pid, idx, pos);
-                        const isMovable = movableSet.has(`${pid}-${idx}`);
-                        html += renderToken3D(pid, idx, coord.x, coord.y, isMovable);
+                        let key;
+                        if (pos === -1) key = `home-${pid}-${idx}`;
+                        else if (pos === 71) key = `finish-${pid}-${idx}`;
+                        else if (pos >= 64) key = `lane-${pid}-${pos}`;
+                        else key = `track-${posToTrackIndex(pid, pos)}`;
+
+                        if (!cellGroups[key]) cellGroups[key] = [];
+                        cellGroups[key].push({ pid, idx, pos });
+                    });
+                });
+
+                let html = '';
+                Object.entries(cellGroups).forEach(([key, list]) => {
+                    list.forEach((item, i) => {
+                        const coord = getDistributedCoords(key, i, list.length, item.pid, item.idx, item.pos);
+                        const isMovable = movableSet.has(`${item.pid}-${item.idx}`);
+                        html += renderToken3D(item.pid, item.idx, coord.x, coord.y, coord.r, isMovable);
                     });
                 });
                 layer.innerHTML = html;
@@ -737,27 +791,60 @@
                 document.getElementById('turn-indicator-color').style.background = PLAYERS[state.turn].color;
                 document.getElementById('turn-indicator-color').textContent = PLAYERS[state.turn].symbol;
                 document.getElementById('game-status-msg').textContent = state.statusMsg;
+                document.getElementById('btn-undo').disabled = historyStack.length === 0;
 
+                const gameEndedForAll = winnersOrder.length >= Math.max(1, state.activePlayers.length - 1);
                 ['red', 'green', 'blue', 'yellow'].forEach(pid => {
                     const active = state.activePlayers.includes(pid);
+                    const finishedAll = active && state.tokens[pid].every(p => p === 71);
                     const dock = document.getElementById(`dock-${pid}`);
                     const btn = document.getElementById(`btn-roll-${pid}`);
                     dock.classList.toggle('hidden', !active);
                     btn.classList.toggle('hidden', !active);
-                    dock.classList.toggle('player-dock-active', active && state.turn === pid);
-                    btn.classList.toggle('home-dice-active', active && state.turn === pid && state.phase === 'roll');
-                    btn.disabled = !(active && state.turn === pid && state.phase === 'roll' && !state.winner);
+                    dock.classList.toggle('player-dock-active', active && state.turn === pid && !finishedAll);
+                    btn.classList.toggle('home-dice-active', active && state.turn === pid && state.phase === 'roll' && !finishedAll);
+                    btn.disabled = !(active && state.turn === pid && state.phase === 'roll' && !finishedAll && (!state.winner || continueAfterWin || !gameEndedForAll));
                     if (active) {
                         const finished = state.tokens[pid].filter(p => p === 71).length;
-                        document.getElementById(`score-${pid}`).textContent = `${finished}/4`;
+                        const rankBadge = winnersOrder.includes(pid) ? ` 🏅#${winnersOrder.indexOf(pid) + 1}` : '';
+                        document.getElementById(`score-${pid}`).textContent = `${finished}/4${rankBadge}`;
                     }
                 });
                 renderTokens();
             }
 
+            function saveSnapshot() {
+                historyStack.push({
+                    state: JSON.parse(JSON.stringify(state)),
+                    winnersOrder: [...winnersOrder],
+                    continueAfterWin
+                });
+                if (historyStack.length > 35) historyStack.shift();
+            }
+
+            function undoLastAction() {
+                const snap = historyStack.pop();
+                if (!snap) return;
+                state = snap.state;
+                winnersOrder.length = 0;
+                winnersOrder.push(...snap.winnersOrder);
+                continueAfterWin = snap.continueAfterWin;
+                document.getElementById('modal-win').classList.add('hidden');
+                showToast('تم الرجوع خطوة للوراء');
+                updateUI();
+            }
+
             function nextTurn() {
-                const idx = state.activePlayers.indexOf(state.turn);
-                state.turn = state.activePlayers[(idx + 1) % state.activePlayers.length];
+                const activeCount = state.activePlayers.length;
+                let idx = state.activePlayers.indexOf(state.turn);
+                for (let step = 1; step <= activeCount; step++) {
+                    const candidate = state.activePlayers[(idx + step) % activeCount];
+                    const finishedAll = state.tokens[candidate].every(p => p === 71);
+                    if (!finishedAll || continueAfterWin) {
+                        state.turn = candidate;
+                        break;
+                    }
+                }
                 state.phase = 'roll';
                 state.consecutiveSixes = 0;
                 state.bonusSteps = 0;
@@ -846,11 +933,25 @@
                     gotBonus = true;
                     showToast(`وصلت للهدف! +10 خطوات`);
                     if (state.tokens[playerId].every(p => p === 71)) {
-                        state.winner = playerId;
-                        document.getElementById('win-subtitle').textContent = `فاز ${getPlayerDisplayName(playerId)} بالمباراة!`;
-                        document.getElementById('modal-win').classList.remove('hidden');
-                        updateUI();
-                        return;
+                        if (!winnersOrder.includes(playerId)) winnersOrder.push(playerId);
+                        const winnerName = getPlayerDisplayName(playerId);
+                        const remainingPlayers = state.activePlayers.filter(pid => !winnersOrder.includes(pid));
+                        if (remainingPlayers.length > 0 && !continueAfterWin) {
+                            state.winner = playerId;
+                            document.getElementById('win-title').textContent = `🏆 المركز #${winnersOrder.length}: ${winnerName}!`;
+                            document.getElementById('win-subtitle').textContent = `أنهى ${winnerName} أقراصه أولاً. يمكنك متابعة اللعب مع البقية!`;
+                            document.getElementById('modal-win').classList.remove('hidden');
+                            updateUI();
+                            return;
+                        }
+                        if (remainingPlayers.length === 0) {
+                            state.winner = playerId;
+                            document.getElementById('win-title').textContent = `🏆 انتهت الجولة!`;
+                            document.getElementById('win-subtitle').textContent = `الترتيب: ${winnersOrder.map((id, i) => `#${i + 1} ${getPlayerDisplayName(id)}`).join(' • ')}`;
+                            document.getElementById('modal-win').classList.remove('hidden');
+                            updateUI();
+                            return;
+                        }
                     }
                 }
 
@@ -873,7 +974,9 @@
             }
 
             function rollDice(playerId) {
-                if (state.phase !== 'roll' || state.turn !== playerId || state.winner) return;
+                if (state.phase !== 'roll' || state.turn !== playerId) return;
+                if (state.winner && !continueAfterWin && winnersOrder.length >= state.activePlayers.length - 1) return;
+                saveSnapshot();
                 const btn = document.getElementById(`btn-roll-${playerId}`);
                 const value = Math.floor(Math.random() * 6) + 1;
                 btn.disabled = true;
@@ -917,6 +1020,9 @@
             }
 
             function resetGame() {
+                historyStack.length = 0;
+                winnersOrder.length = 0;
+                continueAfterWin = false;
                 state.turn = 'red';
                 state.dice = null;
                 state.phase = 'roll';
@@ -959,35 +1065,19 @@
                 soundEnabled = !soundEnabled;
                 e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
             });
-            document.getElementById('btn-mode-toggle').addEventListener('click', (e) => {
-                state.mode = state.mode === 'ai' ? 'pvp2' : 'ai';
-                if (state.mode === 'ai') {
-                    e.currentTarget.textContent = '👥 لاعبين محلياً';
-                    document.getElementById('mode-subtitle').textContent = `ضد الهاتف • ${state.playerCount} لاعبين • قانون مغربي`;
-                    showToast('تم تفعيل اللعب ضد الهاتف تلقائياً');
-                    maybeTriggerAI();
-                } else {
-                    e.currentTarget.textContent = '🤖 ضد الهاتف';
-                    document.getElementById('mode-subtitle').textContent = `لعب محلي • ${state.playerCount} لاعبين • قانون مغربي`;
-                    showToast('تم تفعيل اللعب المحلي مع الأصدقاء');
-                }
-                updateUI();
-            });
+            document.getElementById('btn-undo').addEventListener('click', undoLastAction);
+// ... existing code ... -->
             document.getElementById('btn-reset').addEventListener('click', resetGame);
+            document.getElementById('btn-win-continue').addEventListener('click', () => {
+                continueAfterWin = true;
+                document.getElementById('modal-win').classList.add('hidden');
+                showToast('تمت متابعة اللعب مع بقية اللاعبين');
+                nextTurn();
+            });
             document.getElementById('btn-win-restart').addEventListener('click', () => {
                 document.getElementById('modal-win').classList.add('hidden');
                 resetGame();
             });
-            document.getElementById('btn-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
-            document.getElementById('close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
+// ... existing code ... -->
 
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-            }
-
-            renderStaticBoard();
-            updateUI();
-        })();
-    </script>
-</body>
-</html>
+```
